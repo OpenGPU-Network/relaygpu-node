@@ -84,6 +84,7 @@ export class Tasks {
           message: task.error || `Task ${id} failed`,
           code: task.error_code ?? null,
           detail: task.error_detail ?? undefined,
+          errorDetail: task.error_detail ?? null,
           requestId: res.requestId,
           taskId: id,
           task,

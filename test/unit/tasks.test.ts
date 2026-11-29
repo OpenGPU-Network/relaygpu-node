@@ -63,7 +63,16 @@ describe("tasks.wait (F3, design rule 3)", () => {
     const m = mockFetch(task("queued", { task_id: ID }), json(200, failed));
     const e = await relayWith(m.fetch).tasks.wait(ID).catch((e) => e);
     expect(e).toBeInstanceOf(TaskFailedError);
-    expect(e).toMatchObject({ code: "CONTENT_POLICY_DECLINED", message: failed.error, detail: failed.error_detail, taskId: ID, task: failed });
+    expect(e).toMatchObject({ code: "CONTENT_POLICY_DECLINED", message: failed.error, detail: failed.error_detail, errorDetail: failed.error_detail, taskId: ID, task: failed });
+  });
+
+  it("failed without error_detail → errorDetail null, detail undefined", async () => {
+    const failed = { task_id: ID, status: "failed", elapsed_seconds: 3, error: "boom", error_code: "UPSTREAM_ERROR" };
+    const m = mockFetch(json(200, failed));
+    const e = await relayWith(m.fetch).tasks.wait(ID).catch((e) => e);
+    expect(e).toBeInstanceOf(TaskFailedError);
+    expect(e.errorDetail).toBeNull();
+    expect(e.detail).toBeUndefined();
   });
 
   it("budget exhausted → APITimeoutError", async () => {

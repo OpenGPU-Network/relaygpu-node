@@ -5,15 +5,18 @@ import { AuthenticationError, CapacityError, PermissionDeniedError } from "../..
 import { HttpClient } from "../../src/http.js";
 import { json, mockFetch, relayError } from "./helpers.js";
 
-function make(...replies: Parameters<typeof mockFetch>) {
+function makeWith(opts: { jwt?: string; retry?: boolean }, ...replies: Parameters<typeof mockFetch>) {
   const m = mockFetch(...replies);
-  const account = new Account({ _http: new HttpClient({ apiKey: "relay_sk_unit", baseUrl: "http://relay.test", fetch: m.fetch, retry: false }) } as unknown as Relay);
+  const cred = opts.jwt ? { jwt: opts.jwt } : { apiKey: "relay_sk_unit" };
+  const account = new Account({ _http: new HttpClient({ ...cred, baseUrl: "http://relay.test", fetch: m.fetch, retry: opts.retry ?? false }) } as unknown as Relay);
   const req = (i: number) => {
     const u = new URL(m.calls[i].url);
     return { method: m.calls[i].method, path: u.pathname, query: [...u.searchParams.entries()], body: m.calls[i].body };
   };
   return { m, account, req };
 }
+
+const make = (...replies: Parameters<typeof mockFetch>) => makeWith({}, ...replies);
 
 describe("account routes", () => {
   it("reads hit the documented paths", async () => {
@@ -81,8 +84,7 @@ describe("account routes", () => {
   });
 
   it("revokeSessions is never retried, and an API key's refusal surfaces as the server's class", async () => {
-    const m = mockFetch(relayError(503, null), json(204, undefined));
-    const account = new Account({ _http: new HttpClient({ jwt: "a.b.c", baseUrl: "http://relay.test", fetch: m.fetch }) } as unknown as Relay);
+    const { m, account } = makeWith({ jwt: "a.b.c", retry: true }, relayError(503, null), json(204, undefined));
     await expect(account.revokeSessions()).rejects.toBeInstanceOf(CapacityError);
     expect(m.calls).toHaveLength(1);
     expect(m.calls[0].headers.authorization).toBe("Bearer a.b.c");

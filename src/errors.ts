@@ -67,14 +67,19 @@ function classFor(status: number, code: string | null, streamType: string | null
   return refined && (refined === base || refined.prototype instanceof base) ? refined : base;
 }
 
-/** Builds the typed error for a non-2xx answer. `body` is the parsed JSON (or text, or null). */
+/**
+ * Builds the typed error for a non-2xx answer. `body` is the parsed JSON (or text, or null).
+ * `detail` is the legacy surface (the body's `detail`, else `error.detail`); `errorDetail` (`error.detail`)
+ * is the one to read for structured data.
+ */
 export function errorFromResponse(status: number, body: unknown, headers: Headers): RelayAPIError {
   const err = isObject(body) && isObject(body.error) ? body.error : null;
   const streamShaped = err != null && typeof err.code === "number"; // OpenAI-shaped pre-first-chunk stream error
   const code = err && typeof err.code === "string" ? err.code : null;
   const type = err && typeof err.type === "string" ? err.type : null;
   const requestId = (err && typeof err.request_id === "string" ? err.request_id : null) ?? headers.get("x-request-id");
-  const detail = isObject(body) && "detail" in body ? body.detail : err && "detail" in err ? err.detail : undefined;
+  const errorDetail: unknown = err?.detail; // absent → the base class stores null
+  const detail = isObject(body) && "detail" in body ? body.detail : errorDetail;
   const message =
     (err && typeof err.message === "string" && err.message) ||
     (typeof detail === "string" && detail) ||
@@ -88,7 +93,7 @@ export function errorFromResponse(status: number, body: unknown, headers: Header
     type,
     requestId,
     detail,
-    errorDetail: err?.detail,
+    errorDetail,
     retryAfter: parseRetryAfter(headers.get("retry-after")),
     headers,
   });

@@ -60,7 +60,7 @@ export class Keys {
     throw new KeyNotFoundError({ message: `Key not found: ${keyId}`, code: "KEY_NOT_FOUND" });
   }
 
-  /** `PATCH /v2/customer/keys/{key_id}`: send only what changes; `restrictions` is replaced, not merged (each `rate_limits` value at least 1). */
+  /** `PATCH /v2/customer/keys/{key_id}`: send only what changes; `restrictions` is replaced, not merged (rate limits as in {@link Keys.create}). */
   async update(keyId: string, patch: UpdateKeyParams): Promise<KeyMutationResult> {
     return (await this.relay._http.request<KeyMutationResult>("PATCH", keyPath(keyId), { body: patch })).data;
   }
