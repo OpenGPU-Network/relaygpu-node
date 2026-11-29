@@ -3,7 +3,6 @@
 /** Live model names per tag → the operation that serves them (from `x-relay-models`). */
 export interface ModelOperations {
   "Audio": {
-    "IndexTeam/IndexTTS-2": "audio_index_tts_2_generate";
     "MiniMax/speech-2.8-hd": "audio_minimax_speech_2_8_hd_generate";
     "Qwen/qwen3-tts-flash": "audio_qwen3_tts_flash_generate";
     "openai/gpt-4o-mini-transcribe": "audio_asr_whisper";
@@ -40,6 +39,8 @@ export interface ModelOperations {
     "deepseek-ai/DeepSeek-V4-Flash": "openai_chat_completions";
     "deepseek-ai/DeepSeek-V4-Pro": "openai_chat_completions";
     "deepseek-ai/DeepSeek-V4.1-Flash": "openai_chat_completions";
+    "google/gemini-4-argon": "openai_chat_completions";
+    "google/gemini-4-hydrogen": "openai_chat_completions";
     "google/gemma-4-26b-a4b-it": "openai_chat_completions";
     "google/gemma-4-31B-turbo": "openai_chat_completions";
     "moonshotai/kimi-k2.6": "openai_chat_completions";
@@ -55,11 +56,15 @@ export interface ModelOperations {
     "openai/gpt-6-luna": "openai_chat_completions";
     "openai/gpt-6-sol": "openai_chat_completions";
     "openai/gpt-6.1-sol": "openai_chat_completions";
+    "openai/gpt-6.1-terra": "openai_chat_completions";
+    "openai/gpt-6.2-astra": "openai_chat_completions";
+    "openai/gpt-6.2-sol": "openai_chat_completions";
     "relay/conductor": "openai_chat_completions";
     "x-ai/grok-4.3": "openai_chat_completions";
     "zai-org/glm-5.1": "openai_chat_completions";
-    "zai-org/glm-5.2": "openai_chat_completions";
     "zai-org/glm-5.3": "openai_chat_completions";
+    "zai-org/glm-5.3-flash": "openai_chat_completions";
+    "zai-org/glm-5.3-flashx": "openai_chat_completions";
   };
   "Video": {
     "Bria/video_increase_resolution": "video_bria_upscale_generate";
@@ -82,12 +87,13 @@ export interface ModelOperations {
     "KlingTeam/v3-Motion-Control": "video_kling_3_motion_control";
     "KlingTeam/v3-Omni": "video_kling_3_omni";
     "KlingTeam/v3-T2V": "video_kling_3_t2v";
+    "KlingTeam/v4": "video_kling_4_generate";
+    "KlingTeam/v4-V2V": "video_kling_4_v2v_generate";
     "MiniMax/MiniMax-H3": "video_minimax_h3_generate";
     "MiniMax/MiniMax-H3-V2V": "video_minimax_h3_v2v_generate";
     "Wan-AI/Wan2.5-I2V": "video_wan_25_i2v";
     "Wan-AI/Wan2.5-T2V": "video_wan_25_t2v";
     "Wan-AI/Wan2.6-T2V": "video_wan_26_t2v";
-    "decart/lucy-2.5": "video_lucy_2_5_generate";
     "google/veo-3.1-fast-generate-preview": "video_veo_3_1_fast_generate";
   };
 }

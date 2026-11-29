@@ -153,7 +153,8 @@ export type paths = {
         get?: never;
         put?: never;
         /**
-         * Generate speech with IndexTTS-2
+         * Generate speech with IndexTTS-2 — currently unavailable
+         * @deprecated
          * @description Generate speech from text using **IndexTeam/IndexTTS-2** (direct mode only).
          *
          *     ## Required
@@ -543,13 +544,14 @@ export type paths = {
          *     | Field | Type | Required | Description |
          *     |-------|------|----------|-------------|
          *     | name | string | Yes | Key name (3-100 chars, unique per customer; names starting with `__` are reserved) |
-         *     | restrictions | object | No | Optional narrowing restrictions (model blacklist, rate limits) |
+         *     | restrictions | object | No | Optional narrowing restrictions (model blacklist, rate limits; each rate limit at least 1 and at most the tier's, else 400) |
          *     | key_budget | number | No | Per-key USD cap for an end-user sub-key; `null` = uncapped. Custom tiers only (403 otherwise). At ≤ 0 the key's requests fail with `402 KEY_BUDGET_EXHAUSTED` |
          *     | instances_allowed | boolean | No | May this key rent Instances; omitted = `false`. Custom tiers only (403 otherwise). The superkey and the dashboard login are always allowed |
          *
          *     ## Key limits
          *     Each tier allows a fixed number of keys (`max_keys` in `GET /v2/tiers`;
-         *     guests none). At the limit this call answers 403 `KEY_LIMIT_REACHED`.
+         *     guests none). At the limit this call answers 403 `KEY_LIMIT_REACHED`, with
+         *     `error.detail` = `{"current_keys": <int>, "max_keys": <int>}`.
          *
          *     ## Response (201)
          *     `key` (the full secret, this once), `key_id`, `name`, `status`,
@@ -616,8 +618,8 @@ export type paths = {
          *
          *     - `name` — rename; 400 if another of your keys already has that name.
          *     - `restrictions` — **replaces** the whole restrictions object (per-key
-         *       model blacklist + rate limits; each rate limit is validated against
-         *       your tier ceiling → 400 if exceeded). To edit one field, send the full
+         *       model blacklist + rate limits; each rate limit must be at least 1 and
+         *       at most your tier's limit → 400 otherwise). To edit one field, send the full
          *       desired object.
          *     - `key_budget` — tri-state: a number **sets** the cap absolutely, an
          *       explicit `null` **removes** it (uncapped), omitting the field leaves it
@@ -722,7 +724,7 @@ export type paths = {
          * Unrevoke Key
          * @description Restore a revoked API key back to active status. `{key}` is the key's
          *     `key_id` (the secret is not accepted in URLs — 400).
-         *     The restore is refused (403 `KEY_LIMIT_REACHED`) if it would take you past your tier's key limit.
+         *     The restore is refused (403 `KEY_LIMIT_REACHED`, `error.detail` = `{"current_keys", "max_keys"}`) if it would take you past your tier's key limit.
          */
         post: operations["customer_keys_unrevoke"];
         delete?: never;
@@ -841,6 +843,66 @@ export type paths = {
         patch: operations["customer_model_allowlist_update"];
         trace?: never;
     };
+    "/v2/customer/oauth/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List connected apps
+         * @description Apps connected to this account through OAuth (the hosted MCP's "Connect Relay"), and the one spend cap they share. Dashboard login only.
+         */
+        get: operations["customer_oauth_grants_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/customer/oauth/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect an app
+         * @description Revokes the connection: no new Relay credential is issued for it, and the one it holds expires within 5 minutes. Dashboard login only.
+         */
+        delete: operations["customer_oauth_grants_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/customer/oauth/spend-cap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set the connected-apps spend cap
+         * @description Sets or removes the cap on what connected apps may spend; setting it restarts the remaining amount at the new limit. Dashboard login only.
+         */
+        patch: operations["customer_oauth_spend_cap_update"];
+        trace?: never;
+    };
     "/v2/customer/pricing": {
         parameters: {
             query?: never;
@@ -899,6 +961,34 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v2/customer/sessions/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log out everywhere
+         * @description Ends every dashboard login of the account, including the one making
+         *     this call: each answers `401` "Invalid or expired token" from its next request,
+         *     the same answer as an expired login. Signing in again works at once.
+         *
+         *     API keys, the superkey and connected apps keep working. To disconnect an app,
+         *     use `DELETE /v2/customer/oauth/grants/{grant_id}`; to stop a key, revoke it.
+         *
+         *     ## Authentication
+         *     `Authorization: Bearer <jwt>` (dashboard login) only.
+         */
+        post: operations["customer_sessions_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/customer/settings": {
         parameters: {
             query?: never;
@@ -916,10 +1006,11 @@ export type paths = {
          * Update Customer Settings
          * @description Update per-customer settings.
          *
-         *     `warning_threshold` — the account-credit warning line. When > 0, authenticated
-         *     responses carry the header `X-Credit-Warning: true` whenever the account wallet
-         *     balance is below it; `0` disables the signal (default). The header is a flag
-         *     only (no balance amount). For custom-tier partners, turning it on means
+         *     `warning_threshold`: the account-credit warning line. When > 0, every
+         *     inference response carries the header `X-Credit-Warning: true` whenever the
+         *     account wallet balance is below it; account and management routes (this one
+         *     included) never carry it. `0` disables the signal (default). The header is a
+         *     flag only (no balance amount). For custom-tier partners, turning it on means
          *     **sub-key** responses (seen by end users) may carry the flag; leave it at 0 and
          *     poll `GET /credits` if you'd rather not expose it.
          *
@@ -1038,6 +1129,32 @@ export type paths = {
          *     Auth: dashboard login (JWT) only.
          */
         post: operations["customer_subscription_plan_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/customer/subscription/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Plans
+         * @description The plans on offer, from the plan configuration: show these, never
+         *     a hardcoded price or hour count. Smith's `upgrade_offer` event carries the same
+         *     shape.
+         *
+         *     Refusals: `503 SUBSCRIPTION_UNAVAILABLE` when plans are not offered here.
+         *
+         *     Auth: dashboard login (JWT) only.
+         */
+        get: operations["customer_subscription_plans_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1259,6 +1376,16 @@ export type paths = {
          *     `outcome` / `event` / `task_id` (a task id or a run id); page with the opaque
          *     cursor (`next_page` → pass back as `page`).
          *
+         *     `start_time` / `end_time` (unix seconds, start inclusive, end exclusive and
+         *     defaulting to now) select deliveries by when the task or run was CREATED, not
+         *     by when the delivery was attempted. A delivery's attempts can land up to the
+         *     retry window after the task or run finished, so a delivery whose attempts fall
+         *     inside your range may belong to a task created before it.
+         *
+         *     A delivery whose retries stopped without a closing attempt is closed by the
+         *     relay as `gave_up` (`final: true`) a few hours after its last attempt, with no
+         *     attempt added to its timeline.
+         *
          *     Rows are thin headers (last outcome + attempt count); fetch the full
          *     per-attempt timeline from `GET /v2/customer/webhook-deliveries/{task_id}`.
          *
@@ -1372,7 +1499,7 @@ export type paths = {
         put?: never;
         /**
          * Upload a file
-         * @description Host an image, video or audio file on the Relay CDN and get back a URL any `*_url` request field accepts. Two forms: the raw bytes as the body (`Content-Type: image/*`, `video/*` or `audio/*`; `retention` and `filename` on the query), or a JSON body `{"url": "https://…", "retention"?, "filename"?}` that has the CDN copy a public object. `relay1h` (default) is free and counts against a daily free quota; `relay1d|7d|30d` cost the `media_storage` fee in `GET /v2/pricing`, charged once the file is stored. Send `Idempotency-Key` to make a retry safe: a replay answers the same `file_id` and is not charged again.
+         * @description Host an image, video or audio file on the Relay CDN and get back a URL any `*_url` request field accepts. Two forms: the raw bytes as the body (`Content-Type: image/*`, `video/*` or `audio/*`; `retention` and `filename` on the query), or a JSON body `{"url": "https://…", "retention"?, "filename"?}` that has the CDN copy a public object. `relay1h` (default) is free and counts against a daily free quota, for accounts that have topped up at least once or hold an active promo (else `402`); `relay1d|7d|30d` cost the `media_storage` fee in `GET /v2/pricing` for the stored file's size, charged once the file is stored. Send `Idempotency-Key` to make a retry safe: a replay answers the same `file_id` and is not charged again.
          */
         post: operations["files_upload"];
         delete?: never;
@@ -1416,7 +1543,7 @@ export type paths = {
         put?: never;
         /**
          * Create an upload slot
-         * @description Mint a single-use upload URL so a caller without your key — a shell an agent runs, a browser — can upload ONE file to your account: `curl -T photo.png <put_url>`. The slot lives 10 minutes and is spent by its first upload, successful or not. `retention` (default `relay1h`) and `filename` are fixed here; the upload cannot change them, and is charged, counted against the free quota and recorded exactly like `POST /v2/files`. Send `Idempotency-Key` to make a retry safe: within 24 h it answers the same slot.
+         * @description Mint a single-use upload URL so a caller without your key — a shell an agent runs, a browser — can upload ONE file to your account: `curl -T photo.png <put_url>`. The slot lives 10 minutes and is spent by its first upload, successful or not. `retention` (default `relay1h`) and `filename` are fixed here; the upload cannot change them, and is charged, counted against the free quota and recorded exactly like `POST /v2/files`. A `relay1h` slot needs an account that has topped up at least once or holds an active promo, checked at the mint and again at the upload. Send `Idempotency-Key` to make a retry safe: within 24 h it answers the same slot.
          */
         post: operations["files_slots_create"];
         delete?: never;
@@ -1553,7 +1680,7 @@ export type paths = {
          *     > `/v2/image/flux/generate` or another route under Images.
          *
          *     **Models:** `black-forest-labs/FLUX.2-klein-4B` (default) — Apache-2.0 4-step
-         *     distilled model, 256-2048px. Serves in both `direct` and `opengpu` modes.
+         *     distilled model, 256-2048px.
          *
          *     ## Required Parameters
          *     | Parameter | Type | Description |
@@ -2275,11 +2402,9 @@ export type paths = {
          *     Plus model_restrictions_per_tier showing which models are restricted for each tier.
          *
          *     **Modes:**
-         *     - **auto**: Every model in either mode. A request with `mode: "auto"` (the
-         *       default) runs in `direct` when your key may use it there, else in `opengpu`;
-         *       there is no fallback between modes once a request is running.
-         *     - **direct**: Low-latency models via direct providers
-         *     - **opengpu**: Decentralized models via blockchain
+         *     - **auto** (the default): Relay picks the mode for you.
+         *     - **direct**: models served by direct providers.
+         *     - **opengpu**: deprecated; send `auto` or `direct`.
          *
          *     The source names the route family: `openai` models go to
          *     `/v2/openai/v1/chat/completions`, `anthropic` models to
@@ -2515,11 +2640,15 @@ export type paths = {
          *     | top_logprobs | integer | - | Number of most likely tokens per position (0-20, requires `logprobs: true`) |
          *     | tools | array | - | Available tools: `[{"type":"function","function":{"name":"...","parameters":{...}}}]` |
          *     | tool_choice | string/object | - | Tool choice: `"auto"`, `"none"`, `"required"`, or `{"type":"function","function":{"name":"..."}}` |
+         *     | parallel_tool_calls | boolean | - | `false` = at most one tool call per answer, on models that take it |
          *     | stream_options | object | - | Streaming options: `{"include_usage": true}` to get token usage in stream |
          *     | store | boolean | - | Whether to store the output for later use |
          *     | user | string | - | Unique end-user identifier for abuse monitoring |
-         *     | reasoning_effort | string | - | `none`, `low`, `medium`, `high`, `xhigh` or `max`; each reasoning model takes its own subset (400 otherwise) |
-         *     | mode | string | `auto` | Request-body routing field: `auto`, `direct` or `opengpu` |
+         *     | safety_identifier | string | - | A stable, non-identifying end-user id for abuse detection (the newer form of `user`) |
+         *     | prompt_cache_key | string | - | A stable key for requests sharing a long prefix, so the provider can reuse its prompt cache |
+         *     | verbosity | string | - | Answer length on models that take it: `low`, `medium` or `high` |
+         *     | reasoning_effort | string | - | `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`; each reasoning model takes its own subset (400 otherwise) |
+         *     | mode | string | `auto` | Request-body routing field: `auto` or `direct` (`opengpu` is deprecated) |
          *     | async | boolean | `false` | Return `202` with a `task_id` at once; poll `GET /v2/tasks/{task_id}` |
          *     | webhook_url | string | - | HTTPS URL signed-notified when an async task finishes (needs an API key, `async: true`, direct mode) |
          *
@@ -2635,7 +2764,8 @@ export type paths = {
          *     `model`, `input`, `instructions`, `tools` (type `function` only), `tool_choice`,
          *     `parallel_tool_calls`, `reasoning` (`effort`, `summary`), `include`
          *     (`reasoning.encrypted_content` only), `max_output_tokens` (at most the model's output limit),
-         *     `temperature`, `top_p`, `metadata`, `text`, `truncation`, `stream`, `mode`.
+         *     `temperature`, `top_p`, `metadata`, `text`, `truncation`, `prompt_cache_key`,
+         *     `safety_identifier`, `stream`, `mode`.
          *
          *     ## Refused with 422 before anything runs
          *     `store: true`, `previous_response_id`, `conversation`, `background: true`, `stream_options`,
@@ -2679,7 +2809,8 @@ export type paths = {
          *     `openai.openai/gpt-5.4`. Only the rate fields relevant to each model's
          *     billing type are included. `media_storage` lists the per-file fees for the
          *     optional `store_output` request field, and is absent when storage is not
-         *     offered.
+         *     offered. Its top-level fees are for a file up to `large_threshold_bytes`;
+         *     `large` holds the fees for a larger file (absent = one fee for every size).
          *
          *     Example response (rates illustrative):
          *     ```json
@@ -2690,13 +2821,55 @@ export type paths = {
          *         {"mode": "direct", "model": "video.Wan-AI/Wan2.5-T2V", "billing_type": "per_second_video", "per_second_video": {"480p": 0.01, "720p": 0.02}}
          *       ],
          *       "total_count": 3,
-         *       "media_storage": {"relay1d": 0.001, "relay7d": 0.005, "unit": "per_file"}
+         *       "media_storage": {"relay1d": 0.0002, "relay7d": 0.0005,
+         *                         "large": {"relay1d": 0.0005, "relay7d": 0.001},
+         *                         "large_threshold_bytes": 26214400, "unit": "per_file"}
          *     }
          *     ```
          */
         get: operations["pricing_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/smith/assets/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a Smith file or describe it
+         * @description Sets the file's name and/or its description (its original `file_id`): every row shows them at once, Smith reads them on its next turn and the next copy kept for the file carries the name. The name is what `@name` in a message matches. The file's link does not change.
+         */
+        patch: operations["smith_assets_update"];
+        trace?: never;
+    };
+    "/v2/smith/assets/{file_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep a Smith file longer, from the Library
+         * @description Not used by the dashboard, which keeps files through the Library. Stores a copy of the file for 7 or 30 days at the storage fee in `GET /v2/pricing` (each file row carries both prices). The file keeps its `file_id` and one link: every surface then shows the new copy's `url` and `expires_at`. A Save that would not keep the file longer than it is kept now is refused before anything is charged. For a file of any of your sessions, without naming one: the session it first appeared in reads `asset_saved`.
+         */
+        post: operations["smith_assets_save"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2718,6 +2891,50 @@ export type paths = {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/smith/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the Library
+         * @description The files you keep in the Library, from any of your sessions: `kept` files (renewed every month at the 30-day storage fee), most recently added first, then `leaving` files (no longer renewed, alive until `expires_at`), soonest expiry first; `monthly_usd` is what the next month costs. Paste a file's `url` into any session to use it there.
+         */
+        get: operations["smith_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/smith/library/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Keep a file in the Library
+         * @description Keeps one of your files (its original `file_id`; a file Smith made or attached, or any live image, video or audio file you uploaded with `POST /v2/files`) in the Library: it stays kept for as long as it is there, renewed every month at the `relay30d` storage fee. This call buys the first 30 days unless the file is already kept that long (then nothing is charged). On a `leaving` file it keeps it again; on a `kept` file it changes nothing.
+         */
+        put: operations["smith_library_update"];
+        post?: never;
+        /**
+         * Stop keeping a file in the Library
+         * @description Stops the renewals: the file turns `leaving`, stays listed and its link keeps working until `expires_at` (the time already paid; no refund), then it leaves the Library. On a file already leaving it changes nothing.
+         */
+        delete: operations["smith_library_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2780,7 +2997,7 @@ export type paths = {
         };
         /**
          * Get a Smith session
-         * @description One session's state.
+         * @description One session's state, with its files (`assets`).
          */
         get: operations["smith_sessions_get"];
         put?: never;
@@ -2810,7 +3027,7 @@ export type paths = {
         put?: never;
         /**
          * Keep a Smith file longer
-         * @description Stores a copy of one of the session's files for 7 or 30 days at the storage fee in `GET /v2/pricing` (each `asset_ready` carries both prices). The session then reads `asset_saved`.
+         * @description Not used by the dashboard, which keeps files through the Library. Stores a copy of the file for 7 or 30 days at the storage fee in `GET /v2/pricing` (each file row carries both prices). The file keeps its `file_id` and one link: every surface then shows the new copy's `url` and `expires_at`. A Save that would not keep the file longer than it is kept now is refused before anything is charged. The session then reads `asset_saved`.
          */
         post: operations["smith_sessions_assets_save"];
         delete?: never;
@@ -2910,7 +3127,7 @@ export type paths = {
         put?: never;
         /**
          * Send a message to Smith
-         * @description Starts a turn (`accepted`), or queues the message when a turn of this account is already running, in this session or another (`queued`, with its `position`): one turn runs per account, waiting messages start by themselves, first come first served, and the waiting messages on a session run together as its next turn. Follow it on the events stream. Entitlement is checked on every message; the balance when the turn starts (a waiting turn that cannot start gets an `error` event, nothing charged).
+         * @description A message of files only (empty `text`, at least one attachment) answers `attached`: the files join the session at once, nothing starts or queues, nothing is charged, and Smith works with them from your next message. Otherwise starts a turn (`accepted`), or queues the message (`queued`, with its `position` and `reason`) when this session's own turn is running (`session`) or your account already runs its limit of sessions at once, 3 by default (`account`). Waiting messages start by themselves, first come first served, and the waiting messages on a session run together as its next turn. Follow it on the events stream. Entitlement is checked on every message; the balance when the turn starts (a waiting turn that cannot start gets an `error` event, nothing charged).
          */
         post: operations["smith_sessions_messages_create"];
         delete?: never;
@@ -2970,7 +3187,7 @@ export type paths = {
         put?: never;
         /**
          * Stop a paused step
-         * @description Ends a step paused at `step_check`, or a model run held at `run_check` before it starts (nothing is charged). The step's `tool_finished` reads `interrupted` with an `error` saying you stopped it, and the turn goes on: Smith hands back, offers cheaper choices or asks what to change. With no answer for ten minutes the step stops the same way.
+         * @description Ends a step paused at `step_check`, or a model run held at `run_check` before it starts (nothing is charged). The step's `tool_finished` reads `interrupted` with an `error` saying you stopped it; Smith writes one short hand-back (what stands, what to change) and the turn ends, so your next message is the next turn. A message sent while a step waits counts as Stop. With no answer for ten minutes the step stops the same way.
          */
         post: operations["smith_sessions_steps_stop"];
         delete?: never;
@@ -3779,7 +3996,9 @@ export type paths = {
          *
          *     Billed per second at the `quality_mode` rate, on the higher "with
          *     reference" rate whenever the request carries a frame, a reference image or
-         *     a video. `sound: true` is refused with 422 until native audio is priced.
+         *     a video. `sound: true` (native audio) is offered only without any of those
+         *     reference inputs, and costs more per second than silent; with one it is
+         *     refused with 422.
          *
          *     ## Multi-shot
          *     Send `multi_shot: true` and `multi_prompt` (1-6 shots of
@@ -3829,6 +4048,71 @@ export type paths = {
          *     same call. Generation typically takes 2-20 minutes.
          */
         post: operations["video_kling_3_t2v"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/video/kling-4-v2v/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Edit or generate video from video (Kling v4 V2V)
+         * @description Generate a video from video input with Kling v4: edit a base video
+         *     (change what the prompt describes, keep the rest) and/or follow up to 5
+         *     reference videos for motion, camera or style, optionally with keyframes
+         *     and reference images. Native audio, or the input video's own sound with
+         *     `keep_original_audio`. 720p or 1080p, 3-15 s.
+         *
+         *     **Model:** KlingTeam/v4-V2V
+         *
+         *     Send `base_video_url`, `reference_video_urls` or both (422 otherwise).
+         *     The total input video length (each video rounded up to a whole second)
+         *     must not exceed `duration`; a request that breaks the rule is refused by
+         *     the provider and answers 422. Priced per output second by resolution; the
+         *     response's `duration` is the billed length. Async by default: poll
+         *     ``/v2/tasks/{task_id}``.
+         */
+        post: operations["video_kling_4_v2v_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/video/kling-4/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate video (Kling v4: text, keyframes or reference images to video)
+         * @description Generate a video with Kling v4: text-to-video, image-to-video from first,
+         *     middle and last keyframes, or reference images (characters, objects,
+         *     scenes, style) named in the prompt as `@image_1`... Native audio with
+         *     dialogue, 720p or 1080p, 3-15 s.
+         *
+         *     **Model:** KlingTeam/v4
+         *
+         *     Up to 10 images in total, frames included. Text-to-video takes a fixed
+         *     `aspect_ratio` (default 16:9); with frames only, the video follows the
+         *     first frame, so leave `aspect_ratio` empty or send `adaptive`. Video input
+         *     goes to the V2V route (`/v2/video/kling-4-v2v/generate`). Priced per
+         *     output second by resolution; the response's `duration` is the billed
+         *     length. Async by default: poll ``/v2/tasks/{task_id}``.
+         */
+        post: operations["video_kling_4_generate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3985,7 +4269,8 @@ export type paths = {
         get?: never;
         put?: never;
         /**
-         * Edit video (Decart Lucy 2.5 — text-directed editing)
+         * Edit video (Decart Lucy 2.5 — text-directed editing) — currently unavailable
+         * @deprecated
          * @description Text-directed video editing using Decart Lucy 2.5 — add/replace/remove
          *     elements or restyle an input video. 720p output.
          *
@@ -5616,6 +5901,107 @@ export type components = {
             [key: string]: unknown;
         };
         /**
+         * AssetRow
+         * @description One file of the account: a file Smith delivered or one the person
+         *     attached. One link per file: `url` and `expires_at` are always the newest
+         *     copy's, so a Save moves them and never adds a second row.
+         * @example {
+         *       "description": "Spring teaser, 16:9 master",
+         *       "duration_s": 5,
+         *       "expires_at": "2026-12-02T10:04:00Z",
+         *       "file_id": "file_5d2c",
+         *       "filename": "teaser.mp4",
+         *       "height": 720,
+         *       "in_library": true,
+         *       "kind": "video",
+         *       "library_status": "kept",
+         *       "save_prices_usd": {
+         *         "relay30d": 0.001,
+         *         "relay7d": 0.0005
+         *       },
+         *       "session_id": "ses_8c1f0e2a9b7d4c3e5f6a7b8c",
+         *       "size_bytes": 7340032,
+         *       "source": "smith",
+         *       "url": "https://cdn.relaygpu.com/content/7a1b",
+         *       "width": 1280
+         *     }
+         */
+        AssetRow: {
+            /**
+             * Description
+             * @description Your one-line note on the file; null when none. Smith reads it with the file's name.
+             */
+            description?: string | null;
+            /** Duration S */
+            duration_s?: number | null;
+            /**
+             * Expires At
+             * @description When the newest copy expires; in the past once the file has expired.
+             */
+            expires_at?: string | null;
+            /**
+             * File Id
+             * @description The file's original id (the `file_id` of its `asset_ready` or attachment); it stays the same across Saves.
+             */
+            file_id: string;
+            /** Filename */
+            filename?: string | null;
+            /** Height */
+            height?: number | null;
+            /**
+             * In Library
+             * @description In the Library (`kept` or `leaving`).
+             */
+            in_library: boolean;
+            /** Kind */
+            kind?: ("image" | "video" | "audio") | null;
+            /**
+             * Leaving Reason
+             * @description Why a `leaving` file stopped renewing: `removed` (you removed it) or `credits` (a renewal found too few credits). Null otherwise.
+             */
+            leaving_reason?: ("credits" | "removed") | null;
+            /**
+             * Library Status
+             * @description `kept`: in the Library and renewed every month at the 30-day storage fee. `leaving`: no longer renewed; it stays listed and its link works until `expires_at`. Null outside the Library.
+             */
+            library_status?: ("kept" | "leaving") | null;
+            /**
+             * Save Prices Usd
+             * @description What keeping THIS file costs per retention, at its size's rung; null when not offered.
+             */
+            save_prices_usd?: {
+                [key: string]: number | null;
+            };
+            /**
+             * Session Id
+             * @description The session the file first appeared in; null for a file uploaded straight into the Library.
+             */
+            session_id?: string | null;
+            /**
+             * Size Bytes
+             * @description The stored size of the file's current copy; null when unknown. Files over the storage threshold (25 MB) pay the larger storage fee, and `save_prices_usd` already says which.
+             */
+            size_bytes?: number | null;
+            /**
+             * Source
+             * @description `smith` for a file Smith made, `upload` for one you brought.
+             * @enum {string}
+             */
+            source: "smith" | "upload";
+            /**
+             * Thumbnail Url
+             * @description The image itself for an image; null for video and audio.
+             */
+            thumbnail_url?: string | null;
+            /**
+             * Url
+             * @description The newest copy's link; paste it into any session to use the file there.
+             */
+            url?: string | null;
+            /** Width */
+            width?: number | null;
+        };
+        /**
          * AsyncTaskAccepted
          * @description Response returned when async mode is enabled (HTTP 202 Accepted).
          *
@@ -5777,7 +6163,7 @@ export type components = {
             output_format?: ("mp4_h264" | "mp4_h265" | "webm_vp9" | "mov_h265" | "mov_proresks" | "mkv_h264" | "mkv_h265" | "mkv_vp9" | "gif") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -5999,7 +6385,7 @@ export type components = {
             scale_factor?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -6220,6 +6606,34 @@ export type components = {
             lists: {
                 [key: string]: components["schemas"]["ConductorList"];
             };
+        };
+        /** ConnectedApp */
+        ConnectedApp: {
+            /** Client Id */
+            client_id: string;
+            /** Client Name */
+            client_name?: string | null;
+            /** Client Uri */
+            client_uri?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Grant Id */
+            grant_id: string;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Logo Uri */
+            logo_uri?: string | null;
+            /** Scope */
+            scope: string;
+        };
+        /** ConnectedApps */
+        ConnectedApps: {
+            /** Grants */
+            grants: components["schemas"]["ConnectedApp"][];
+            spend_cap: components["schemas"]["SpendCap"];
         };
         /**
          * ContainerConnection
@@ -6459,6 +6873,13 @@ export type components = {
             /** Per 1M Cache Write 5M Input Tokens Long */
             per_1m_cache_write_5m_input_tokens_long?: number | null;
             /**
+             * Per 1M Cache Write Input Tokens
+             * @description Rate per 1M prompt-cache write tokens that carry no TTL (OpenAI-compatible models). Absent: cache writes bill as regular input.
+             */
+            per_1m_cache_write_input_tokens?: number | null;
+            /** Per 1M Cache Write Input Tokens Long */
+            per_1m_cache_write_input_tokens_long?: number | null;
+            /**
              * Per 1M Cached Input Tokens
              * @description Discounted rate for prompt-cache-hit input tokens (DeepSeek/OpenAI). Absent → all input billed at the regular rate.
              */
@@ -6471,14 +6892,14 @@ export type components = {
             per_1m_input_tokens_long?: number | null;
             /**
              * Per 1M Media Input Tokens
-             * @description Rate per 1M media input tokens (video-to-video reference clip). A different unit from text tokens. Scalar, or a sound-axis map ("sound"/"silent"/"default").
+             * @description Rate per 1M media input tokens (video-to-video reference clip). A different unit from text tokens. Scalar, or a map keyed by sound ("sound"/"silent") or by output resolution ("480p"/"720p"/"1080p"/"4k"), plus "default".
              */
             per_1m_media_input_tokens?: number | {
                 [key: string]: number;
             } | null;
             /**
              * Per 1M Media Output Tokens
-             * @description Rate per 1M media output tokens (generated video). Scalar, or a sound-axis map.
+             * @description Rate per 1M media output tokens (generated video). Scalar, or a map keyed by sound or by output resolution.
              */
             per_1m_media_output_tokens?: number | {
                 [key: string]: number;
@@ -6487,6 +6908,11 @@ export type components = {
             per_1m_output_tokens?: number | null;
             /** Per 1M Output Tokens Long */
             per_1m_output_tokens_long?: number | null;
+            /**
+             * Per 1M Text Input Tokens
+             * @description Rate per 1M text input tokens on models that price text input apart from image input. Absent: all input at per_1m_input_tokens.
+             */
+            per_1m_text_input_tokens?: number | null;
             /** Per Image */
             per_image?: number | null;
             /**
@@ -6535,7 +6961,7 @@ export type components = {
         CustomerSettingsUpdate: {
             /**
              * Warning Threshold
-             * @description Account-credit warning line (credits). When > 0, any authenticated response carries `X-Credit-Warning: true` while the account wallet balance is below this value. 0 disables it (the default). For custom-tier partners, enabling it means sub-key responses may carry the flag — else poll GET /credits.
+             * @description Account-credit warning line (credits). When > 0, every inference response carries `X-Credit-Warning: true` while the account wallet balance is below this value; account and management routes never carry it. 0 disables it (the default). For custom-tier partners, enabling it means sub-key responses may carry the flag — else poll GET /credits.
              */
             warning_threshold: number;
         };
@@ -6766,7 +7192,7 @@ export type components = {
             service_tier?: ("default" | "flex") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -6929,7 +7355,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -7088,7 +7514,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -7198,7 +7624,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -7316,7 +7742,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -7429,7 +7855,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -7543,7 +7969,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -7780,7 +8206,7 @@ export type components = {
             inputs: string;
             /**
              * Mode
-             * @description Routing mode: 'auto' (default), 'direct', or 'opengpu'
+             * @description Routing mode: 'auto' (the default) or 'direct'. 'opengpu' is deprecated.
              * @default auto
              */
             mode?: ("auto" | "opengpu" | "direct") | null;
@@ -7804,7 +8230,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -7942,7 +8368,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -8071,7 +8497,7 @@ export type components = {
             prompt: string;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -8212,7 +8638,7 @@ export type components = {
             size?: ("1024x768" | "1024x1024" | "1024x1536" | "1536x1024" | "2560x1440" | "3840x2160") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -8335,7 +8761,7 @@ export type components = {
             size?: ("1024x1024" | "1024x1536" | "1536x1024") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -8448,7 +8874,7 @@ export type components = {
             size?: ("1024x1024" | "1024x1536" | "1536x1024") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -8572,7 +8998,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -8636,7 +9062,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -8707,7 +9133,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -8770,7 +9196,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -8836,7 +9262,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -9066,7 +9492,7 @@ export type components = {
             spk_audio_url?: string | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -9464,22 +9890,25 @@ export type components = {
         };
         /**
          * KeyRateLimits
-         * @description Rate limit restrictions for a key (must be <= tier limits)
+         * @description Rate limit thresholds for a key. Each is at least 1 and narrows the
+         *     tier's limit; omit a field to inherit the tier's. A key's limit is checked
+         *     against the account's shared per-minute count, not a count of its own: the
+         *     key is refused once the whole account passes that number in the minute.
          */
         KeyRateLimits: {
             /**
              * Direct
-             * @description Direct mode RPM limit
+             * @description Direct mode RPM limit, at least 1. Omit to inherit the tier's
              */
             direct?: number | null;
             /**
              * Global
-             * @description Global RPM limit across all modes
+             * @description Global RPM limit across all modes, at least 1. Omit to inherit the tier's
              */
             global?: number | null;
             /**
              * Opengpu
-             * @description OpenGPU mode RPM limit
+             * @description opengpu mode (deprecated) RPM limit, at least 1. Omit to inherit the tier's
              */
             opengpu?: number | null;
         };
@@ -9542,7 +9971,7 @@ export type components = {
              * @description Additional models this key cannot access (blacklist, format: 'mode.source.model'). Combines with tier restrictions.
              */
             model_restrictions?: string[] | null;
-            /** @description Rate limits per mode. Must be <= tier limits. Null = inherit tier. */
+            /** @description Rate limits per mode, each at least 1; a key limit only narrows the tier's. Each is checked against the account's shared per-minute count, not a per-key count. Null = inherit tier. */
             rate_limits?: components["schemas"]["KeyRateLimits"] | null;
         };
         /** KeyWithAnalytics */
@@ -9641,7 +10070,7 @@ export type components = {
             prompt: string;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -9773,7 +10202,7 @@ export type components = {
             reference_video_url?: string | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -9873,7 +10302,7 @@ export type components = {
             prompt: string;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -10012,7 +10441,7 @@ export type components = {
             sound?: boolean | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -10131,7 +10560,7 @@ export type components = {
             quality_mode?: ("std" | "pro") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -10194,7 +10623,7 @@ export type components = {
          * KlingV3OmniRequest
          * @description Request schema for Kling v3 Omni: one route for text-to-video,
          *     reference images, first/end frames, a feature-reference video, and editing
-         *     an existing video. `sound` is accepted only as false until it is priced.
+         *     an existing video. `sound: true` only without reference inputs.
          */
         KlingV3OmniRequest: {
             /**
@@ -10293,13 +10722,13 @@ export type components = {
             shot_type?: "customize" | null;
             /**
              * Sound
-             * @description Native audio. Not offered yet: true is refused with 422 until it is priced.
+             * @description Generate native audio (synchronized sound/dialogue from the prompt). Only without reference inputs: true with a frame, a reference image, a reference video or base_video_url is refused with 422. Sound costs more per second than silent; see /v2/pricing.
              * @default false
              */
             sound?: boolean | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -10451,7 +10880,7 @@ export type components = {
             sound?: boolean | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -10511,6 +10940,213 @@ export type components = {
             [key: string]: unknown;
         };
         /**
+         * KlingV4Request
+         * @description Request schema for Kling v4 (`KlingTeam/v4`): text, keyframes or
+         *     reference images to video. V2V extends it with the video inputs.
+         */
+        KlingV4Request: {
+            /**
+             * Aspect Ratio
+             * @description Aspect ratio. Text only: default 16:9 (adaptive not allowed). Frames only: the video follows the first frame (leave empty or adaptive). With reference images or videos: default adaptive.
+             */
+            aspect_ratio?: ("16:9" | "9:16" | "1:1" | "21:9" | "adaptive") | null;
+            /**
+             * Async
+             * @description Async mode (DEFAULT true for video, long runtime). Returns task_id immediately; poll /v2/tasks/{task_id}. Set false to block for the result.
+             * @default true
+             */
+            async?: boolean | null;
+            /**
+             * Duration
+             * @description Video duration in seconds (3-15). Billed per output second.
+             * @default 5
+             */
+            duration?: number;
+            /**
+             * First Frame Url
+             * @description First frame image: URL or base64 data URI (JPG/PNG, max 30MB, sides >=300 px, ratio 2:5 to 5:2).
+             */
+            first_frame_url?: string | null;
+            /**
+             * Last Frame Url
+             * @description Last frame image: URL or base64 data URI.
+             */
+            last_frame_url?: string | null;
+            /**
+             * Middle Frame Urls
+             * @description Middle keyframe images in playback order (URLs or base64 data URIs).
+             */
+            middle_frame_urls?: string[] | null;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (video is direct-only).
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Prompt
+             * @description Text description of the video (required; English up to 26,000 characters, other languages up to 11,000). Refer to inputs as @first_frame, @frame_1... (middle frames), @last_frame, @image_1... (reference_image_urls).
+             */
+            prompt: string;
+            /**
+             * Reference Image Urls
+             * @description Reference images (characters, objects, scenes, style), referred to as @image_1...; URLs or base64 data URIs (each side >=300 px). Images in total (frames included): max 10.
+             */
+            reference_image_urls?: string[] | null;
+            /**
+             * Resolution
+             * @description Output resolution: 720p or 1080p. Priced per output second by resolution.
+             * @default 720p
+             * @enum {string}
+             */
+            resolution?: "720p" | "1080p";
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
+         * KlingV4Response
+         * @description Response schema for both Kling v4 routes. `duration` is the billed
+         *     length: the provider's reported duration.
+         */
+        KlingV4Response: {
+            /**
+             * Duration
+             * @description Output video duration in seconds as reported by the provider (the billed length)
+             */
+            duration?: number | null;
+            /**
+             * Expires At
+             * @description When the hosted link(s) in this response stop resolving (ISO 8601 UTC); 1 hour after the task finished unless `store_output` extended it
+             */
+            expires_at?: string | null;
+            /**
+             * Mode
+             * @description Execution mode used.
+             */
+            mode?: string | null;
+            /**
+             * Model
+             * @description Model used.
+             */
+            model: string;
+            /**
+             * Task Address
+             * @description Blockchain task address (opengpu only, null for direct).
+             */
+            task_address?: string | null;
+            /**
+             * Task Id
+             * @description Task identifier (direct:{uuid}).
+             */
+            task_id?: string | null;
+            /**
+             * Urls
+             * @description List of generated video URLs
+             */
+            urls: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * KlingV4V2VRequest
+         * @description Request schema for Kling v4 V2V (`KlingTeam/v4-V2V`): edit a base video
+         *     and/or follow reference videos, optionally with keyframes and reference
+         *     images.
+         */
+        KlingV4V2VRequest: {
+            /**
+             * Aspect Ratio
+             * @description Aspect ratio. Text only: default 16:9 (adaptive not allowed). Frames only: the video follows the first frame (leave empty or adaptive). With reference images or videos: default adaptive.
+             */
+            aspect_ratio?: ("16:9" | "9:16" | "1:1" | "21:9" | "adaptive") | null;
+            /**
+             * Async
+             * @description Async mode (DEFAULT true for video, long runtime). Returns task_id immediately; poll /v2/tasks/{task_id}. Set false to block for the result.
+             * @default true
+             */
+            async?: boolean | null;
+            /**
+             * Base Video Url
+             * @description Video to edit, referred to as @base_video: an http(s) URL of an MP4/MOV file (>=3 s, max 50MB, 700-4553 px). Describe what to change and what to keep in the prompt. Counts toward the same total-length rule.
+             */
+            base_video_url?: string | null;
+            /**
+             * Duration
+             * @description Video duration in seconds (3-15); must be at least the total input video length (each video rounded up). Billed per output second.
+             * @default 5
+             */
+            duration?: number;
+            /**
+             * First Frame Url
+             * @description First frame image: URL or base64 data URI (JPG/PNG, max 30MB, sides >=300 px, ratio 2:5 to 5:2).
+             */
+            first_frame_url?: string | null;
+            /**
+             * Keep Original Audio
+             * @description Keep the input video's own sound instead of generating new audio (the base video's sound when set, else the first reference video's).
+             * @default false
+             */
+            keep_original_audio?: boolean;
+            /**
+             * Last Frame Url
+             * @description Last frame image: URL or base64 data URI.
+             */
+            last_frame_url?: string | null;
+            /**
+             * Middle Frame Urls
+             * @description Middle keyframe images in playback order (URLs or base64 data URIs).
+             */
+            middle_frame_urls?: string[] | null;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (video is direct-only).
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Prompt
+             * @description Text description of the video (required; English up to 26,000 characters, other languages up to 11,000). Refer to inputs as @first_frame, @frame_1... (middle frames), @last_frame, @image_1... (reference_image_urls), @video_1... (reference_video_urls) and @base_video.
+             */
+            prompt: string;
+            /**
+             * Reference Image Urls
+             * @description Reference images (characters, objects, scenes, style), referred to as @image_1...; URLs or base64 data URIs (each side >=300 px). Images in total (frames included): max 10.
+             */
+            reference_image_urls?: string[] | null;
+            /**
+             * Reference Video Urls
+             * @description Feature-reference videos (motion, camera, style), referred to as @video_1...: http(s) URLs of MP4/MOV files (each >=3 s, max 50MB, 700-4553 px, 24-60 fps; up to 5). Videos in total (each rounded up to a whole second) must not exceed duration.
+             */
+            reference_video_urls?: string[] | null;
+            /**
+             * Resolution
+             * @description Output resolution: 720p or 1080p. Priced per output second by resolution.
+             * @default 720p
+             * @enum {string}
+             */
+            resolution?: "720p" | "1080p";
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
          * LastSpawn
          * @description How the last attempt on this row went, across all customers — Relay's
          *     own record, not the provider's word. It names no customer and no provider
@@ -10550,6 +11186,124 @@ export type components = {
              * @enum {string}
              */
             level: "smart" | "smarter" | "smartest";
+        };
+        /**
+         * LibraryAdded
+         * @description The file in the Library, and what keeping it cost.
+         * @example {
+         *       "cost_usd": 0.15,
+         *       "description": "Spring teaser, 16:9 master",
+         *       "duration_s": 5,
+         *       "expires_at": "2026-12-02T10:04:00Z",
+         *       "file_id": "file_5d2c",
+         *       "filename": "teaser.mp4",
+         *       "height": 720,
+         *       "in_library": true,
+         *       "kind": "video",
+         *       "library_status": "kept",
+         *       "save_prices_usd": {
+         *         "relay30d": 0.001,
+         *         "relay7d": 0.0005
+         *       },
+         *       "session_id": "ses_8c1f0e2a9b7d4c3e5f6a7b8c",
+         *       "size_bytes": 7340032,
+         *       "source": "smith",
+         *       "url": "https://cdn.relaygpu.com/content/7a1b",
+         *       "width": 1280
+         *     }
+         */
+        LibraryAdded: {
+            /**
+             * Cost Usd
+             * @description The 30-day storage fee charged by this call; 0 when the file was already kept that long or already kept in the Library.
+             */
+            cost_usd: number;
+            /**
+             * Description
+             * @description Your one-line note on the file; null when none. Smith reads it with the file's name.
+             */
+            description?: string | null;
+            /** Duration S */
+            duration_s?: number | null;
+            /**
+             * Expires At
+             * @description When the newest copy expires; in the past once the file has expired.
+             */
+            expires_at?: string | null;
+            /**
+             * File Id
+             * @description The file's original id (the `file_id` of its `asset_ready` or attachment); it stays the same across Saves.
+             */
+            file_id: string;
+            /** Filename */
+            filename?: string | null;
+            /** Height */
+            height?: number | null;
+            /**
+             * In Library
+             * @description In the Library (`kept` or `leaving`).
+             */
+            in_library: boolean;
+            /** Kind */
+            kind?: ("image" | "video" | "audio") | null;
+            /**
+             * Leaving Reason
+             * @description Why a `leaving` file stopped renewing: `removed` (you removed it) or `credits` (a renewal found too few credits). Null otherwise.
+             */
+            leaving_reason?: ("credits" | "removed") | null;
+            /**
+             * Library Status
+             * @description `kept`: in the Library and renewed every month at the 30-day storage fee. `leaving`: no longer renewed; it stays listed and its link works until `expires_at`. Null outside the Library.
+             */
+            library_status?: ("kept" | "leaving") | null;
+            /**
+             * Save Prices Usd
+             * @description What keeping THIS file costs per retention, at its size's rung; null when not offered.
+             */
+            save_prices_usd?: {
+                [key: string]: number | null;
+            };
+            /**
+             * Session Id
+             * @description The session the file first appeared in; null for a file uploaded straight into the Library.
+             */
+            session_id?: string | null;
+            /**
+             * Size Bytes
+             * @description The stored size of the file's current copy; null when unknown. Files over the storage threshold (25 MB) pay the larger storage fee, and `save_prices_usd` already says which.
+             */
+            size_bytes?: number | null;
+            /**
+             * Source
+             * @description `smith` for a file Smith made, `upload` for one you brought.
+             * @enum {string}
+             */
+            source: "smith" | "upload";
+            /**
+             * Thumbnail Url
+             * @description The image itself for an image; null for video and audio.
+             */
+            thumbnail_url?: string | null;
+            /**
+             * Url
+             * @description The newest copy's link; paste it into any session to use the file there.
+             */
+            url?: string | null;
+            /** Width */
+            width?: number | null;
+        };
+        /** LibraryList */
+        LibraryList: {
+            /**
+             * Items
+             * @description `kept` files first, most recently added first, then `leaving` files, soonest expiry first. A leaving file leaves the Library once it expires.
+             */
+            items: components["schemas"]["AssetRow"][];
+            /**
+             * Monthly Usd
+             * @description What the next month of keeping costs if nothing changes: the number of `kept` files times the 30-day storage fee. Null when that fee is not offered.
+             */
+            monthly_usd?: number | null;
         };
         /**
          * Lifetime
@@ -10621,7 +11375,7 @@ export type components = {
             self_anchor?: boolean | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -10733,7 +11487,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -10749,8 +11503,34 @@ export type components = {
             webhook_url?: string | null;
         };
         /**
+         * MediaStorageLargeFees
+         * @description The large rung: per-file fees for a file whose stored size is over
+         *     `large_threshold_bytes`. A SKU absent here costs the same at every size.
+         */
+        MediaStorageLargeFees: {
+            /**
+             * Relay1D
+             * @description USD per large file kept 1 day
+             */
+            relay1d?: number | null;
+            /**
+             * Relay7D
+             * @description USD per large file kept 7 days
+             */
+            relay7d?: number | null;
+            /**
+             * Relay30D
+             * @description USD per large file kept 30 days
+             */
+            relay30d?: number | null;
+        };
+        /**
          * MediaStoragePricing
          * @description Per-file fee for keeping an output on Relay's CDN.
+         *
+         *     Two rungs on the stored size: the three top-level fees are for a file up
+         *     to and including `large_threshold_bytes`; `large` holds the fee for a file
+         *     over it. A block without `large` is one fee for every size.
          *
          *     An option ABSENT from this block is not offered in this environment — that
          *     is the whole of the null-fee rule, surfaced. `relay30d` is absent while the
@@ -10759,6 +11539,13 @@ export type components = {
          *     of them, and the block itself is absent there.
          */
         MediaStoragePricing: {
+            /** @description Per-file fees for a file whose stored size is over `large_threshold_bytes`. Absent when every size pays the top-level fee. */
+            large?: components["schemas"]["MediaStorageLargeFees"] | null;
+            /**
+             * Large Threshold Bytes
+             * @description The size rung edge in bytes: a file up to and including it pays the top-level fee, a larger one the `large` fee. Present with `large`.
+             */
+            large_threshold_bytes?: number | null;
             /**
              * Relay1D
              * @description USD per output file kept 1 day
@@ -10776,7 +11563,7 @@ export type components = {
             relay30d?: number | null;
             /**
              * Unit
-             * @description The fee is charged once per output FILE, so a multi-output generation is charged per output
+             * @description The fee is charged once per FILE, so a multi-output generation is charged per output; the `large` fee applies to a file whose stored size is over `large_threshold_bytes`
              * @default per_file
              */
             unit?: string;
@@ -10785,10 +11572,13 @@ export type components = {
         MessageCreate: {
             /**
              * Attachments
-             * @description File ids or your own Relay file links (image, video or audio). Kept for one day.
+             * @description File ids or your own Relay file links (image, video or audio). Kept for one day. `@name` in `text` attaches the file of that name too (this session's files first, then the Library's); send its id here as well and it is attached once.
              */
             attachments?: string[];
-            /** Text */
+            /**
+             * Text
+             * @description Your message. Empty (or blank) is allowed when `attachments` carries at least one file: the files join the session and nothing starts (`attached`).
+             */
             text: string;
         };
         /** MetricsBucket */
@@ -10970,7 +11760,7 @@ export type components = {
             resolution?: "768P" | "2K";
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -10988,7 +11778,7 @@ export type components = {
         MiniMaxH3Response: {
             /**
              * Duration
-             * @description Output video duration in seconds as reported by the upstream task (the requested duration)
+             * @description Output video duration in seconds as reported by the provider (the billed length)
              */
             duration?: number | null;
             /**
@@ -11084,7 +11874,7 @@ export type components = {
             resolution?: "768P" | "2K";
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -11158,7 +11948,7 @@ export type components = {
             speed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -11608,7 +12398,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -11795,7 +12585,7 @@ export type components = {
             min_p?: number | null;
             /**
              * Mode
-             * @description Routing mode: 'auto' (default), 'direct', or 'opengpu'. 'auto' uses direct when your key may, else opengpu — it does not fail over between modes at run time. Streaming is direct-only.
+             * @description Routing mode: 'auto' (the default) or 'direct'. 'opengpu' is deprecated.
              * @default auto
              */
             mode?: ("auto" | "opengpu" | "direct") | null;
@@ -11810,10 +12600,20 @@ export type components = {
              */
             n?: number | null;
             /**
+             * Parallel Tool Calls
+             * @description Allow several tool calls in one answer (`false` = at most one). Forwarded as sent; a model that does not take it answers 400.
+             */
+            parallel_tool_calls?: boolean | null;
+            /**
              * Presence Penalty
              * @description Presence penalty for topic repetition
              */
             presence_penalty?: number | null;
+            /**
+             * Prompt Cache Key
+             * @description A stable key for requests that share a long prefix, so the provider can reuse its prompt cache across them. Forwarded as sent.
+             */
+            prompt_cache_key?: string | null;
             /**
              * Reasoning
              * @description Reasoning controls object (e.g. {"effort": "high", "max_tokens": 2048, "exclude": false}); reasoning models only
@@ -11823,9 +12623,9 @@ export type components = {
             } | null;
             /**
              * Reasoning Effort
-             * @description Reasoning depth preset (OpenAI-style flat field, reasoning models only). Accepted: none, low, medium, high, xhigh, max. Each model takes its own subset and answers any other value with a 400 — zai-org/glm-5.3, for example, takes low, high and max only.
+             * @description Reasoning depth preset (OpenAI-style flat field, reasoning models only). Accepted: none, minimal, low, medium, high, xhigh, max. Each model takes its own subset and answers any other value with a 400 — zai-org/glm-5.3, for example, takes low, high and max only.
              */
-            reasoning_effort?: ("none" | "low" | "medium" | "high" | "xhigh" | "max") | null;
+            reasoning_effort?: ("none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max") | null;
             /**
              * Repetition Penalty
              * @description Repetition penalty (1 = none, >1 discourages repeats)
@@ -11840,6 +12640,11 @@ export type components = {
             } | null;
             /** @description RelayConductor's options, only with `model: "relay/conductor"` (422 `ROUTING_ON_FIXED_MODEL` on any other model). Omitted = engine `default`, models `relay-picked`, usecase `auto`, objective `balanced`, sticky `true`. The response carries a `routing` receipt naming the model served and why. */
             routing?: components["schemas"]["RoutingRequest"] | null;
+            /**
+             * Safety Identifier
+             * @description A stable, non-identifying id for your end user (a hash, never an email), which the provider uses to detect abuse. Forwarded as sent.
+             */
+            safety_identifier?: string | null;
             /**
              * Seed
              * @description Random seed for deterministic output
@@ -11912,6 +12717,11 @@ export type components = {
              * @description Unique identifier for the end-user
              */
             user?: string | null;
+            /**
+             * Verbosity
+             * @description Answer length preset on models that take it (e.g. the GPT-6 family). Forwarded as sent.
+             */
+            verbosity?: ("low" | "medium" | "high") | null;
             /**
              * Webhook Url
              * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
@@ -12052,8 +12862,18 @@ export type components = {
              * @description Not offered: a value is refused with 422. Relay does not store responses; resend the full conversation in `input` each turn.
              */
             previous_response_id?: string | null;
+            /**
+             * Prompt Cache Key
+             * @description A stable key for requests that share a long prefix, so the provider can reuse its prompt cache across them. Forwarded as sent.
+             */
+            prompt_cache_key?: string | null;
             /** @description Reasoning controls */
             reasoning?: components["schemas"]["ResponsesReasoning"] | null;
+            /**
+             * Safety Identifier
+             * @description A stable, non-identifying id for your end user (a hash, never an email), which the provider uses to detect abuse. Forwarded as sent.
+             */
+            safety_identifier?: string | null;
             /**
              * Store
              * @description Only `false` (the default): Relay never stores a response. `true` is refused with 422.
@@ -12299,6 +13119,16 @@ export type components = {
              */
             per_1m_cache_write_5m_input_tokens_long?: number | null;
             /**
+             * Per 1M Cache Write Input Tokens
+             * @description Cost per 1M prompt-cache write tokens on models whose cache writes carry no TTL (OpenAI-compatible chat and Responses). Absent: cache writes bill as regular input.
+             */
+            per_1m_cache_write_input_tokens?: number | null;
+            /**
+             * Per 1M Cache Write Input Tokens Long
+             * @description Cache-write rate above context_tier_threshold.
+             */
+            per_1m_cache_write_input_tokens_long?: number | null;
+            /**
              * Per 1M Cached Input Tokens
              * @description Discounted cost per 1M cache-hit input tokens (DeepSeek/OpenAI). Absent on models without prompt-cache pricing.
              */
@@ -12320,14 +13150,14 @@ export type components = {
             per_1m_input_tokens_long?: number | null;
             /**
              * Per 1M Media Input Tokens
-             * @description Cost per 1M media input tokens (video-to-video reference clip). A different unit from text tokens. Scalar, or a sound-axis map ("sound"/"silent"/"default").
+             * @description Cost per 1M media input tokens (video-to-video reference clip). A different unit from text tokens. Scalar, or a map keyed by sound ("sound"/"silent") or by output resolution ("480p"/"720p"/"1080p"/"4k"), plus "default".
              */
             per_1m_media_input_tokens?: number | {
                 [key: string]: number;
             } | null;
             /**
              * Per 1M Media Output Tokens
-             * @description Cost per 1M media output tokens (generated video). Scalar, or a sound-axis map.
+             * @description Cost per 1M media output tokens (generated video). Scalar, or a map keyed by sound or by output resolution, plus "default".
              */
             per_1m_media_output_tokens?: number | {
                 [key: string]: number;
@@ -12342,6 +13172,11 @@ export type components = {
              * @description Output rate above context_tier_threshold.
              */
             per_1m_output_tokens_long?: number | null;
+            /**
+             * Per 1M Text Input Tokens
+             * @description Cost per 1M text input tokens on models that price text input apart from image input (GPT Image 2.5). Image input bills at per_1m_input_tokens. Absent: all input bills at per_1m_input_tokens.
+             */
+            per_1m_text_input_tokens?: number | null;
             /**
              * Per Image
              * @description Cost per image (scalar fallback)
@@ -12416,7 +13251,7 @@ export type components = {
             };
             /**
              * Warning Threshold
-             * @description Low-credit warning line (credits; 0 = off). Read side of PATCH /settings — responses carry X-Credit-Warning: true while the balance is below this value.
+             * @description Low-credit warning line (credits; 0 = off). Read side of PATCH /settings: every inference response carries X-Credit-Warning: true while the balance is below this value; account and management routes never do.
              * @default 0
              */
             warning_threshold?: number;
@@ -12469,8 +13304,14 @@ export type components = {
              */
             position: number;
             /**
+             * Reason
+             * @description Why it waits: `session` (this session's own turn runs; the message starts when that turn ends) or `account` (your account already runs its limit of sessions at once, 3 by default; it starts when one of them finishes).
+             * @enum {string}
+             */
+            reason: "session" | "account";
+            /**
              * Running Session Id
-             * @description The session whose turn it waits on (this one, when its own turn runs).
+             * @description This session, while its own turn runs (`reason: session`); null when it waits for a free place (`reason: account`).
              */
             running_session_id?: string | null;
         };
@@ -12504,7 +13345,7 @@ export type components = {
             mode?: ("auto" | "direct") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -12608,7 +13449,7 @@ export type components = {
             size?: string | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -12705,7 +13546,7 @@ export type components = {
             size?: string | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -12782,7 +13623,7 @@ export type components = {
             image_url?: string | null;
             /**
              * Mode
-             * @description Routing mode: 'auto' (default), 'direct', or 'opengpu'. 'auto' prefers direct and uses opengpu only where direct is unavailable to you — it does not fail over between modes at run time.
+             * @description Routing mode: 'auto' (the default) or 'direct'. 'opengpu' is deprecated.
              * @default auto
              */
             mode?: ("auto" | "opengpu" | "direct") | null;
@@ -12801,7 +13642,7 @@ export type components = {
             output_format?: ("png" | "jpeg" | "jpg" | "webp") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -12971,7 +13812,7 @@ export type components = {
             stability?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -13045,6 +13886,22 @@ export type components = {
             task_id?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * RenameBody
+         * @description A new name, a description, or both.
+         */
+        RenameBody: {
+            /**
+             * Description
+             * @description One line, up to 200 characters, trimmed; an empty string or null clears it.
+             */
+            description?: string | null;
+            /**
+             * Filename
+             * @description 1 to 120 characters, no slash or backslash, up to 40 characters before the extension; the file's extension is added when you leave it out. Another live file of yours may not already have this name (case and the extension ignored, `_` and a space alike).
+             */
+            filename?: string | null;
         };
         /**
          * ResponsesReasoning
@@ -13340,7 +14197,7 @@ export type components = {
             size?: string;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -13426,11 +14283,14 @@ export type components = {
              * @description Move the session to another level between turns; the next turn runs on that level's model with the same history.
              */
             level?: ("smart" | "smarter" | "smartest") | null;
-            /** Name */
+            /**
+             * Name
+             * @description Up to 60 characters, the same bound as the automatic name from the first message.
+             */
             name?: string | null;
             /**
              * Pinned
-             * @description Kept at the top of the session list, on every browser of this account.
+             * @description Kept at the top of the session list and never removed by the 30-day sweep (up to 20 pinned sessions per account), on every browser of this account.
              */
             pinned?: boolean | null;
         };
@@ -13438,6 +14298,8 @@ export type components = {
          * SessionRow
          * @description One row of the session list.
          * @example {
+         *       "expires_at": "2026-12-02T10:05:00Z",
+         *       "last_prompt_at": "2026-11-02T10:04:30Z",
          *       "level": "smart",
          *       "name": "Animate this photo into a 5 second",
          *       "pinned": false,
@@ -13448,6 +14310,16 @@ export type components = {
          *     }
          */
         SessionRow: {
+            /**
+             * Expires At
+             * @description When the session is removed with its events unless it is used again: 30 days after its latest activity, moving with every use. Null for a pinned session, which is kept.
+             */
+            expires_at?: string | null;
+            /**
+             * Last Prompt At
+             * @description When you last sent this session a message (at send, queued or not); its creation time until the first. Sort and group your sessions by it.
+             */
+            last_prompt_at?: string | null;
             /**
              * Level
              * @enum {string}
@@ -13468,7 +14340,7 @@ export type components = {
             session_id: string;
             /**
              * Status
-             * @description `running` while a turn runs, `queued` while a message waits for another turn of this account to end, else `idle`.
+             * @description `running` while a turn runs, `queued` while a message waits for a turn of this account to end, else `idle`.
              * @enum {string}
              */
             status: "idle" | "queued" | "running";
@@ -13487,7 +14359,31 @@ export type components = {
          * SessionView
          * @description One session's state.
          * @example {
+         *       "assets": [
+         *         {
+         *           "description": "Spring teaser, 16:9 master",
+         *           "duration_s": 5,
+         *           "expires_at": "2026-12-02T10:04:00Z",
+         *           "file_id": "file_5d2c",
+         *           "filename": "teaser.mp4",
+         *           "height": 720,
+         *           "in_library": true,
+         *           "kind": "video",
+         *           "library_status": "kept",
+         *           "save_prices_usd": {
+         *             "relay30d": 0.001,
+         *             "relay7d": 0.0005
+         *           },
+         *           "session_id": "ses_8c1f0e2a9b7d4c3e5f6a7b8c",
+         *           "size_bytes": 7340032,
+         *           "source": "smith",
+         *           "url": "https://cdn.relaygpu.com/content/7a1b",
+         *           "width": 1280
+         *         }
+         *       ],
          *       "created_at": "2026-11-02T10:00:00Z",
+         *       "expires_at": "2026-12-02T10:05:00Z",
+         *       "last_prompt_at": "2026-11-02T10:04:30Z",
          *       "last_seq": 18,
          *       "level": "smart",
          *       "name": "Animate this photo into a 5 second",
@@ -13497,7 +14393,7 @@ export type components = {
          *         {
          *           "message_id": "msg_4b3a2c1d0e9f8a7b6c5d",
          *           "position": 1,
-         *           "running_session_id": "ses_2d4e6f8a0b1c3d5e7f9a1b2c"
+         *           "reason": "account"
          *         }
          *       ],
          *       "session_id": "ses_8c1f0e2a9b7d4c3e5f6a7b8c",
@@ -13507,8 +14403,23 @@ export type components = {
          *     }
          */
         SessionView: {
+            /**
+             * Assets
+             * @description The files Smith delivered in this session and the ones attached to it, the latest first, one row per file. Expired files stay listed with their past `expires_at`.
+             */
+            assets?: components["schemas"]["AssetRow"][];
             /** Created At */
             created_at?: string | null;
+            /**
+             * Expires At
+             * @description When the session is removed with its events unless it is used again: 30 days after its latest activity, moving with every use. Null for a pinned session, which is kept.
+             */
+            expires_at?: string | null;
+            /**
+             * Last Prompt At
+             * @description When you last sent this session a message (at send, queued or not); its creation time until the first. Sort and group your sessions by it.
+             */
+            last_prompt_at?: string | null;
             /**
              * Last Seq
              * @description The `seq` of the session's latest event.
@@ -13541,7 +14452,7 @@ export type components = {
             session_id: string;
             /**
              * Status
-             * @description `running` while a turn runs, `queued` while a message waits for another turn of this account to end, else `idle`.
+             * @description `running` while a turn runs, `queued` while a message waits for a turn of this account to end, else `idle`.
              * @enum {string}
              */
             status: "idle" | "queued" | "running";
@@ -13657,7 +14568,7 @@ export type components = {
             prompt?: string | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -13752,7 +14663,7 @@ export type components = {
             resolution?: ("720p" | "1080p") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -13847,7 +14758,7 @@ export type components = {
             size?: ("720x1280" | "1280x720" | "1024x1792" | "1792x1024") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -13942,7 +14853,7 @@ export type components = {
             size?: ("720x1280" | "1280x720") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -14000,6 +14911,27 @@ export type components = {
             videos: string[];
         } & {
             [key: string]: unknown;
+        };
+        /** SpendCap */
+        SpendCap: {
+            /**
+             * Limit Usd
+             * @description The cap set; null = no cap.
+             */
+            limit_usd?: number | null;
+            /**
+             * Remaining Usd
+             * @description What connected apps may still spend; null = no cap.
+             */
+            remaining_usd?: number | null;
+        };
+        /** SpendCapUpdate */
+        SpendCapUpdate: {
+            /**
+             * Limit Usd
+             * @description New cap in USD, or null to remove it.
+             */
+            limit_usd: number | null;
         };
         /**
          * StepAnswered
@@ -14158,6 +15090,43 @@ export type components = {
              */
             status: "none" | "pending_first" | "trialing" | "active" | "past_due" | "cancelled";
             trial: components["schemas"]["SubscriptionTrialView"];
+        };
+        /**
+         * SubscriptionPlanView
+         * @example {
+         *       "credits_usd": 20,
+         *       "label": "Hobbyist",
+         *       "plan_id": "hobbyist",
+         *       "price_usd": 20,
+         *       "sandbox_minutes": 30
+         *     }
+         */
+        SubscriptionPlanView: {
+            /**
+             * Credits Usd
+             * @description Credits added to the wallet each month.
+             */
+            credits_usd: number;
+            /**
+             * Label
+             * @description The plan's name.
+             */
+            label: string;
+            /**
+             * Plan Id
+             * @description Send this as `plan_id`.
+             */
+            plan_id: string;
+            /**
+             * Price Usd
+             * @description Charged each month, plus the payment processing fee, itemised.
+             */
+            price_usd: number;
+            /**
+             * Sandbox Minutes
+             * @description Editing minutes included each month.
+             */
+            sandbox_minutes: number;
         };
         /** SubscriptionTrialView */
         SubscriptionTrialView: {
@@ -14459,8 +15428,10 @@ export type components = {
         };
         /**
          * TurnAccepted
-         * @description The message was taken: it started (`accepted`) or waits for the turn
-         *     running in another session (or this one) to end (`queued`).
+         * @description The message was taken: it started (`accepted`) or waits (`queued`) for
+         *     this session's own turn to end, or for a place when the account already
+         *     runs its limit of sessions at once. A message of files only is `attached`:
+         *     nothing starts and nothing is charged.
          * @example {
          *       "message_id": "msg_4b3a2c1d0e9f8a7b6c5d",
          *       "session_id": "ses_8c1f0e2a9b7d4c3e5f6a7b8c",
@@ -14470,9 +15441,14 @@ export type components = {
          * @example {
          *       "message_id": "msg_4b3a2c1d0e9f8a7b6c5d",
          *       "position": 1,
-         *       "running_session_id": "ses_2d4e6f8a0b1c3d5e7f9a1b2c",
+         *       "reason": "account",
          *       "session_id": "ses_8c1f0e2a9b7d4c3e5f6a7b8c",
          *       "status": "queued"
+         *     }
+         * @example {
+         *       "message_id": "msg_4b3a2c1d0e9f8a7b6c5d",
+         *       "session_id": "ses_8c1f0e2a9b7d4c3e5f6a7b8c",
+         *       "status": "attached"
          *     }
          */
         TurnAccepted: {
@@ -14487,17 +15463,23 @@ export type components = {
              */
             position?: number | null;
             /**
+             * Reason
+             * @description Why it waits: `session` (this session's own turn runs; the message starts when that turn ends) or `account` (your account already runs its limit of sessions at once, 3 by default; it starts when one of them finishes). `queued` only.
+             */
+            reason?: ("session" | "account") | null;
+            /**
              * Running Session Id
-             * @description The session whose turn it waits on (this one, when its own turn runs). `queued` only.
+             * @description This session, while its own turn runs (`reason: session`); null when it waits for a free place (`reason: account`). `queued` only.
              */
             running_session_id?: string | null;
             /** Session Id */
             session_id: string;
             /**
              * Status
+             * @description `attached`: a message with files and no text; the files joined the session, nothing started and nothing was charged.
              * @enum {string}
              */
-            status: "accepted" | "queued";
+            status: "accepted" | "queued" | "attached";
             /**
              * Turn Id
              * @description The turn it started (`accepted` only).
@@ -14936,7 +15918,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -15094,7 +16076,7 @@ export type components = {
             shot_type?: ("single" | "multi") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -15215,7 +16197,7 @@ export type components = {
             size?: ("1280x720" | "720x1280" | "1920x1080" | "1080x1920") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -15342,7 +16324,7 @@ export type components = {
             seed?: number | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -15466,7 +16448,7 @@ export type components = {
             size?: string | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -15598,7 +16580,7 @@ export type components = {
             size?: ("832x480" | "480x832" | "1280x720" | "720x1280") | null;
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -15934,7 +16916,7 @@ export type components = {
             };
             /**
              * Store Output
-             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a flat per-file fee (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models. On a workflow run this is RUN-LEVEL: it applies to every step that produces a file (image, video, audio), each billed per file exactly as the same request would be on its own, and steps that produce text are untouched. Each step's own task record stays pollable at /v2/tasks/{task_id} for as long as its stored output; the RUN record keeps its ordinary lifetime. A run naming a store option is refused up front if any media step's model does not offer it, rather than storing some steps and quietly skipping others.
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models. On a workflow run this is RUN-LEVEL: it applies to every step that produces a file (image, video, audio), each billed per file exactly as the same request would be on its own, and steps that produce text are untouched. Each step's own task record stays pollable at /v2/tasks/{task_id} for as long as its stored output; the RUN record keeps its ordinary lifetime. A run naming a store option is refused up front if any media step's model does not offer it, rather than storing some steps and quietly skipping others.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
@@ -16568,6 +17550,7 @@ export interface operations {
             };
         };
     };
+    /** @deprecated No live model serves this operation. */
     audio_index_tts_2_generate: {
         parameters: {
             query?: never;
@@ -18298,6 +19281,109 @@ export interface operations {
             };
         };
     };
+    customer_oauth_grants_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectedApps"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    customer_oauth_grants_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    customer_oauth_spend_cap_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpendCapUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendCap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
     customer_pricing_get: {
         parameters: {
             query?: never;
@@ -18389,6 +19475,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdateProfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    customer_sessions_revoke: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every dashboard login of the account has ended. */
+            204: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No dashboard login, or it is invalid, expired or already ended. An API key or a superkey gets this too. */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /** @description `CREDENTIAL_NOT_PERMITTED`: a connected app's credential cannot end the account's logins. */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -18674,6 +19811,50 @@ export interface operations {
             };
         };
     };
+    customer_subscription_plans_list: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionPlanView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /** @description Plans are not offered on this environment. */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
     customer_subscription_trial_start: {
         parameters: {
             query?: never;
@@ -18919,6 +20100,8 @@ export interface operations {
     customer_webhook_deliveries_list: {
         parameters: {
             query?: {
+                /** @description Only deliveries for tasks or runs created before this time (unix seconds, exclusive). Default now. The window is on creation, not on delivery. */
+                end_time?: number | null;
                 /** @description Only deliveries for this event type. */
                 event?: ("task.completed" | "task.failed" | "workflow.completed" | "workflow.failed") | null;
                 limit?: number;
@@ -18926,6 +20109,8 @@ export interface operations {
                 outcome?: ("delivered" | "failed" | "gave_up" | "blocked") | null;
                 /** @description Opaque cursor from a previous response's next_page. */
                 page?: string | null;
+                /** @description Only deliveries for tasks or runs created at or after this time (unix seconds, inclusive). The window is on creation, not on delivery: attempts can land up to the retry window later. */
+                start_time?: number | null;
                 /** @description Exact task_id lookup, or a workflow run id (`wf:...`). */
                 task_id?: string | null;
             };
@@ -19214,7 +20399,7 @@ export interface operations {
                 };
             };
             /**
-             * @description A paid retention and the balance is below the credit floor, or this sub-key's `key_budget` is exhausted.
+             * @description A free (`relay1h`) upload on an account that has never topped up and holds no active promo; a paid retention and the balance is below the credit floor; or this sub-key's `key_budget` is exhausted.
              *
              *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`
              */
@@ -19284,7 +20469,7 @@ export interface operations {
                 };
             };
             /**
-             * @description Bad `retention`, `url` or `filename`, an empty body, or a paid retention this environment does not offer.
+             * @description Bad `retention`, `url` or `filename`, an empty body, a paid retention this environment does not offer, or the file at `url` could not be fetched.
              *
              *     `error.code`: `VALIDATION_ERROR`
              */
@@ -19313,7 +20498,7 @@ export interface operations {
                 };
             };
             /**
-             * @description The file could not be stored, or the source URL could not be fetched.
+             * @description The file hosting service could not store or copy the file. Try again later.
              *
              *     `error.code`: `UPSTREAM_ERROR`
              */
@@ -19574,9 +20759,9 @@ export interface operations {
                 };
             };
             /**
-             * @description This sub-key's `key_budget` is exhausted.
+             * @description A `relay1h` slot for an account that has never topped up and holds no active promo, or this sub-key's `key_budget` is exhausted.
              *
-             *     `error.code`: `KEY_BUDGET_EXHAUSTED`
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`
              */
             402: {
                 headers: {
@@ -19754,7 +20939,7 @@ export interface operations {
                 };
             };
             /**
-             * @description A paid retention and the balance is below the credit floor, or this sub-key's `key_budget` is exhausted.
+             * @description A `relay1h` slot and the minting account has never topped up and holds no active promo (checked again at the upload); a paid slot and the balance is below the credit floor; or the minting sub-key's `key_budget` is exhausted.
              *
              *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`
              */
@@ -19853,7 +21038,7 @@ export interface operations {
                 };
             };
             /**
-             * @description The file could not be stored, or the source URL could not be fetched.
+             * @description The file hosting service could not store or copy the file. Try again later.
              *
              *     `error.code`: `UPSTREAM_ERROR`
              */
@@ -23502,6 +24687,252 @@ export interface operations {
             };
         };
     };
+    smith_assets_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-api-key"?: string | null;
+            };
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetRow"];
+                };
+            };
+            /**
+             * @description No dashboard login, or it expired; a ticket that was used or expired.
+             *
+             *     `error.code`: `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description An API key or a connected app's credential (Smith takes the dashboard login only), or the account is not active.
+             *
+             *     `error.code`: `CREDENTIAL_NOT_PERMITTED`, `ACCOUNT_INACTIVE`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description No such file on this account.
+             *
+             *     `error.code`: `SMITH_NOT_FOUND`
+             */
+            404: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description An empty, too long or path-like name, a name another live file of yours already has, or a description over 200 characters.
+             *
+             *     `error.code`: `VALIDATION_ERROR`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Too many Smith requests from this account.
+             *
+             *     `error.code`: `RATE_LIMITED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Smith is switched off.
+             *
+             *     `error.code`: `SMITH_UNAVAILABLE`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    smith_assets_save: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-api-key"?: string | null;
+            };
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedAsset"];
+                };
+            };
+            /**
+             * @description No dashboard login, or it expired; a ticket that was used or expired.
+             *
+             *     `error.code`: `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Not enough credits for the storage fee.
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description An API key or a connected app's credential (Smith takes the dashboard login only), or the account is not active.
+             *
+             *     `error.code`: `CREDENTIAL_NOT_PERMITTED`, `ACCOUNT_INACTIVE`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description No such file on this account.
+             *
+             *     `error.code`: `SMITH_NOT_FOUND`
+             */
+            404: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The file has expired, it is already kept longer than that, or the retention is not offered.
+             *
+             *     `error.code`: `VALIDATION_ERROR`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Too many Smith requests from this account.
+             *
+             *     `error.code`: `RATE_LIMITED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Smith is switched off.
+             *
+             *     `error.code`: `SMITH_UNAVAILABLE`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
     smith_levels_list: {
         parameters: {
             query?: never;
@@ -23544,6 +24975,330 @@ export interface operations {
              *     `error.code`: `CREDENTIAL_NOT_PERMITTED`, `ACCOUNT_INACTIVE`
              */
             403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Too many Smith requests from this account.
+             *
+             *     `error.code`: `RATE_LIMITED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Smith is switched off.
+             *
+             *     `error.code`: `SMITH_UNAVAILABLE`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    smith_library_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryList"];
+                };
+            };
+            /**
+             * @description No dashboard login, or it expired; a ticket that was used or expired.
+             *
+             *     `error.code`: `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description An API key or a connected app's credential (Smith takes the dashboard login only), or the account is not active.
+             *
+             *     `error.code`: `CREDENTIAL_NOT_PERMITTED`, `ACCOUNT_INACTIVE`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Too many Smith requests from this account.
+             *
+             *     `error.code`: `RATE_LIMITED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Smith is switched off.
+             *
+             *     `error.code`: `SMITH_UNAVAILABLE`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    smith_library_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-api-key"?: string | null;
+            };
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAdded"];
+                };
+            };
+            /**
+             * @description No dashboard login, or it expired; a ticket that was used or expired.
+             *
+             *     `error.code`: `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Not enough credits for the storage fee.
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description An API key or a connected app's credential (Smith takes the dashboard login only), or the account is not active.
+             *
+             *     `error.code`: `CREDENTIAL_NOT_PERMITTED`, `ACCOUNT_INACTIVE`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description No such file on this account.
+             *
+             *     `error.code`: `SMITH_NOT_FOUND`
+             */
+            404: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The file has expired.
+             *
+             *     `error.code`: `VALIDATION_ERROR`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Too many Smith requests from this account.
+             *
+             *     `error.code`: `RATE_LIMITED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Smith is switched off.
+             *
+             *     `error.code`: `SMITH_UNAVAILABLE`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    smith_library_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-api-key"?: string | null;
+            };
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description No dashboard login, or it expired; a ticket that was used or expired.
+             *
+             *     `error.code`: `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description An API key or a connected app's credential (Smith takes the dashboard login only), or the account is not active.
+             *
+             *     `error.code`: `CREDENTIAL_NOT_PERMITTED`, `ACCOUNT_INACTIVE`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description No such file in your Library.
+             *
+             *     `error.code`: `SMITH_NOT_FOUND`
+             */
+            404: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -24291,7 +26046,7 @@ export interface operations {
                 };
             };
             /**
-             * @description No field, an empty or too long name, or a level that is off.
+             * @description No field, an empty or too long name, a level that is off, or a 20th session already pinned.
              *
              *     `error.code`: `VALIDATION_ERROR`, `SMITH_LEVEL_UNAVAILABLE`
              */
@@ -24422,7 +26177,7 @@ export interface operations {
                 };
             };
             /**
-             * @description The file has expired, or the retention is not offered.
+             * @description The file has expired, it is already kept longer than that, or the retention is not offered.
              *
              *     `error.code`: `VALIDATION_ERROR`
              */
@@ -24472,6 +26227,8 @@ export interface operations {
             query?: {
                 /** @description Replay events after this `seq`. */
                 after?: number | null;
+                /** @description A stable id for this browser tab. A new stream from the same tab replaces the tab's open stream in the per-account count instead of adding to it. */
+                client?: string | null;
                 /** @description A stream ticket, for clients that cannot send headers. */
                 ticket?: string | null;
             };
@@ -25027,7 +26784,7 @@ export interface operations {
                 };
             };
             /**
-             * @description Bad attachments, a level that is off, or the trial's daily allowance is used up.
+             * @description An empty message with no attachment, bad attachments, files already waiting for a message at the limit, a level that is off, or the trial's daily allowance is used up.
              *
              *     `error.code`: `VALIDATION_ERROR`, `SMITH_LEVEL_UNAVAILABLE`, `SMITH_TURN_LIMIT`
              */
@@ -30378,6 +32135,402 @@ export interface operations {
             };
         };
     };
+    video_kling_4_v2v_generate: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                /** @description Makes an async submit safe to retry: the same key with the same body inside 24 h answers the original `202` (header `Idempotency-Replayed: true`) and creates, enqueues and bills nothing. Keys are per customer. Honoured when the request runs async; a sync or streaming call is processed as usual. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KlingV4V2VRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KlingV4Response"];
+                };
+            };
+            /** @description Task accepted (async mode). */
+            202: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["Idempotency-Replayed"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncTaskAccepted"];
+                };
+            };
+            /**
+             * @description Upstream rejected the request parameters. `detail` carries the provider's own message.
+             *
+             *     `error.code`: `UPSTREAM_INVALID_REQUEST`
+             */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Credential missing, invalid or revoked.
+             *
+             *     `error.code`: `INVALID_API_KEY`, `KEY_REVOKED`, `MISSING_CREDENTIALS`, `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Out of credits, or a sub-key's `key_budget` is exhausted (or a priced request would cross it).
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`, `SUBSCRIPTION_CHARGE_FAILED`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Valid credential, access denied — the message names the blocking layer.
+             *
+             *     `error.code`: `SCOPE_DENIED`, `MODEL_RETIRED`, `ACCOUNT_INACTIVE`, `CREDENTIAL_NOT_PERMITTED`, `MODEL_NOT_AVAILABLE`, `KEY_NOT_OWNED`, `KEY_LIMIT_REACHED`, `TIER_FEATURE_UNAVAILABLE`, `BANK_TRANSFER_NOT_AVAILABLE`, `ROUTING_MODEL_RESTRICTED`, `SUBSCRIPTION_NOT_ELIGIBLE`, `SMITH_NOT_ENTITLED`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A request with the same `Idempotency-Key` is still being accepted — retry after `Retry-After` seconds.
+             *
+             *     `error.code`: `IDEMPOTENCY_IN_PROGRESS`
+             */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The prompt or its inputs were refused, upstream rejected them as unprocessable, or the request body failed our own validation (`detail` then lists the fields). `error.detail.upstream_code` carries the provider's own verdict where it sent one.
+             *
+             *     `error.code`: `CONTENT_POLICY_DECLINED`, `UPSTREAM_INVALID_REQUEST`, `VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REUSED`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Rate limit — `Retry-After` header set.
+             *
+             *     `error.code`: `RATE_LIMITED`, `WORKFLOW_RUN_LIMIT_REACHED`, `INSTANCE_LIMIT`, `FILE_QUOTA_EXCEEDED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The failure could not be attributed to the provider or the request.
+             *
+             *     `error.code`: `INTERNAL_ERROR`
+             */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
+             *
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
+             */
+            502: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Model temporarily at capacity. `Retry-After` is set.
+             *
+             *     `error.code`: `CAPACITY_EXHAUSTED`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The request did not complete within the route's inline budget. Use `async: true` for long generations.
+             *
+             *     `error.code`: `UPSTREAM_TIMEOUT`
+             */
+            504: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    video_kling_4_generate: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                /** @description Makes an async submit safe to retry: the same key with the same body inside 24 h answers the original `202` (header `Idempotency-Replayed: true`) and creates, enqueues and bills nothing. Keys are per customer. Honoured when the request runs async; a sync or streaming call is processed as usual. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KlingV4Request"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KlingV4Response"];
+                };
+            };
+            /** @description Task accepted (async mode). */
+            202: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["Idempotency-Replayed"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncTaskAccepted"];
+                };
+            };
+            /**
+             * @description Upstream rejected the request parameters. `detail` carries the provider's own message.
+             *
+             *     `error.code`: `UPSTREAM_INVALID_REQUEST`
+             */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Credential missing, invalid or revoked.
+             *
+             *     `error.code`: `INVALID_API_KEY`, `KEY_REVOKED`, `MISSING_CREDENTIALS`, `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Out of credits, or a sub-key's `key_budget` is exhausted (or a priced request would cross it).
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`, `SUBSCRIPTION_CHARGE_FAILED`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Valid credential, access denied — the message names the blocking layer.
+             *
+             *     `error.code`: `SCOPE_DENIED`, `MODEL_RETIRED`, `ACCOUNT_INACTIVE`, `CREDENTIAL_NOT_PERMITTED`, `MODEL_NOT_AVAILABLE`, `KEY_NOT_OWNED`, `KEY_LIMIT_REACHED`, `TIER_FEATURE_UNAVAILABLE`, `BANK_TRANSFER_NOT_AVAILABLE`, `ROUTING_MODEL_RESTRICTED`, `SUBSCRIPTION_NOT_ELIGIBLE`, `SMITH_NOT_ENTITLED`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A request with the same `Idempotency-Key` is still being accepted — retry after `Retry-After` seconds.
+             *
+             *     `error.code`: `IDEMPOTENCY_IN_PROGRESS`
+             */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The prompt or its inputs were refused, upstream rejected them as unprocessable, or the request body failed our own validation (`detail` then lists the fields). `error.detail.upstream_code` carries the provider's own verdict where it sent one.
+             *
+             *     `error.code`: `CONTENT_POLICY_DECLINED`, `UPSTREAM_INVALID_REQUEST`, `VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REUSED`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Rate limit — `Retry-After` header set.
+             *
+             *     `error.code`: `RATE_LIMITED`, `WORKFLOW_RUN_LIMIT_REACHED`, `INSTANCE_LIMIT`, `FILE_QUOTA_EXCEEDED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The failure could not be attributed to the provider or the request.
+             *
+             *     `error.code`: `INTERNAL_ERROR`
+             */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
+             *
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
+             */
+            502: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Model temporarily at capacity. `Retry-After` is set.
+             *
+             *     `error.code`: `CAPACITY_EXHAUSTED`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The request did not complete within the route's inline budget. Use `async: true` for long generations.
+             *
+             *     `error.code`: `UPSTREAM_TIMEOUT`
+             */
+            504: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
     /** @deprecated No live model serves this operation. */
     video_kling_26_i2v: {
         parameters: {
@@ -30974,6 +33127,7 @@ export interface operations {
             };
         };
     };
+    /** @deprecated No live model serves this operation. */
     video_lucy_2_5_generate: {
         parameters: {
             query?: never;
