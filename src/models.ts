@@ -8,6 +8,13 @@ export type ModelCatalog = Schema<"ModelsResponse">;
 export type PricingResponse = Schema<"PricingResponse">;
 export type TiersResponse = Schema<"TiersResponse">;
 export type HealthResponse = OperationResponse<"health_get", 200>;
+/** An API format a chat model is served in (`ModelDetail.endpoints`): `chat_completions` (its primary route) or `responses`. */
+export type ModelEndpointName = NonNullable<ModelDetail["endpoints"]>[number];
+
+export interface ModelGetOptions {
+  /** Describe this endpoint instead of the primary one: `endpoint`, the schemas, the example and `result_field` are the asked endpoint's (sent as `?endpoint=`). An endpoint the model does not list is refused by the server. */
+  endpoint?: ModelEndpointName;
+}
 
 /** A model name as a path: the `/` stays literal (the route is `{model:path}`), every other reserved character is encoded. */
 export const modelPath = (name: string) => "/v2/models/" + name.split("/").map(encodeURIComponent).join("/");
@@ -34,17 +41,20 @@ export class Models {
 
   /**
    * `GET /v2/models/{name}` — route, request/response schema, example, pricing, status. Cached per client for 5 minutes.
-   * An unknown name throws `ModelNotFoundError`; a retired model resolves with `status: "retired"`.
+   * An unknown name throws `ModelNotFoundError`; a retired model resolves with `status: "retired"`. With `endpoint`, the
+   * route-derived fields describe that endpoint (cached apart from the primary one).
    */
-  get(name: string): Promise<ModelDetail> {
+  get(name: string, opts: ModelGetOptions = {}): Promise<ModelDetail> {
+    const key = opts.endpoint ? `${name}\n${opts.endpoint}` : name;
     const now = Date.now();
-    const hit = this.#cache.get(name);
+    const hit = this.#cache.get(key);
     if (hit && hit.expires > now) return hit.detail;
-    const detail = this.#relay._http.request<ModelDetail>("GET", modelPath(name)).then((r) => r.data);
+    const query = opts.endpoint ? { endpoint: opts.endpoint } : undefined;
+    const detail = this.#relay._http.request<ModelDetail>("GET", modelPath(name), { query }).then((r) => r.data);
     const entry = { expires: now + MODEL_CACHE_MS, detail };
-    this.#cache.set(name, entry);
+    this.#cache.set(key, entry);
     detail.catch(() => {
-      if (this.#cache.get(name) === entry) this.#cache.delete(name);
+      if (this.#cache.get(key) === entry) this.#cache.delete(key);
     });
     return detail;
   }

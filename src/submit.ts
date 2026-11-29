@@ -4,6 +4,7 @@ import type { FileData } from "./inputs.js";
 import type { Relay } from "./client.js";
 import { randomUUID } from "./util.js";
 import { ModelRetiredError, RelayError } from "./errors.js";
+import type { ModelEndpointName } from "./models.js";
 import type { AsyncTaskAccepted, Mode, ModelDetail, ModelEndpoint } from "./types.js";
 
 /** The `202` envelope of an async submit. `replayed` is true when the server replayed an earlier submit with the same `Idempotency-Key`. */
@@ -36,7 +37,10 @@ export type SubmitResult =
   | { kind: "sync"; data: Record<string, unknown>; requestId: string | null }
   | { kind: "async"; accepted: AsyncAccepted };
 
-/** Refuses a retired model (or one with no single route) before anything is sent. */
+/**
+ * The route to submit to, from a `models.get` detail: refuses a retired model (`ModelRetiredError`, 403
+ * `MODEL_RETIRED`) or one with no single route (`RelayError`) before anything is sent.
+ */
 export function resolveEndpoint(name: string, detail: ModelDetail): ModelEndpoint {
   if (detail.status === "retired") {
     throw new ModelRetiredError({ message: `Model '${name}' is retired and no longer served`, status: 403, code: "MODEL_RETIRED" });
@@ -47,8 +51,13 @@ export function resolveEndpoint(name: string, detail: ModelDetail): ModelEndpoin
   return detail.endpoint;
 }
 
-export async function submit(relay: Relay, model: string, input: Record<string, unknown>, opts: SubmitOptions = {}): Promise<SubmitResult> {
-  const detail = await relay.models.get(model);
+export async function submit(
+  relay: Relay,
+  model: string,
+  input: Record<string, unknown>,
+  opts: SubmitOptions & { endpoint?: ModelEndpointName } = {},
+): Promise<SubmitResult> {
+  const detail = await relay.models.get(model, { endpoint: opts.endpoint });
   const endpoint = resolveEndpoint(model, detail);
 
   let body: Record<string, unknown> = { ...input };

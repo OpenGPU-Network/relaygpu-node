@@ -8,10 +8,11 @@ export type { ClientOptions, RequestOptions, RetryOptions, APIResponse } from ".
 export { VERSION } from "./version.js";
 export type * from "./types.js";
 
-export { isAccepted } from "./run.js";
-export type { RunOptions, RunOutput, AsyncAccepted, Uploadable } from "./run.js";
+export { isAccepted, outputText } from "./run.js";
+export type { RunOptions, RunOutput, AsyncAccepted, Uploadable, ResponsesResponse } from "./run.js";
+export { resolveEndpoint } from "./submit.js";
 export type { TaskProgress, WaitOptions } from "./tasks.js";
-export type { ModelCatalog, PricingResponse, TiersResponse, HealthResponse } from "./models.js";
+export type { ModelCatalog, PricingResponse, TiersResponse, HealthResponse, ModelEndpointName, ModelGetOptions } from "./models.js";
 export type { UsageInput, CostEstimate } from "./estimate.js";
 export { toRelayImage } from "./image.js";
 export type { RelayImage, ImageResult, ImageOptions, ImageModel } from "./image.js";

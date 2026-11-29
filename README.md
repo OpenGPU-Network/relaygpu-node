@@ -256,6 +256,20 @@ console.log(response.output_text);
 
 Responses on Relay is stateless: Relay sets `store: false`, and `previous_response_id` and `conversation` are refused. Resend the `input` each turn.
 
+This client can call it too, through `run` with `endpoint: "responses"`. The answer is the Responses object as the
+server sends it; `outputText` joins its text:
+
+```ts
+import { Relay, outputText } from "@relaygpu/client";
+
+const relay = new Relay({ apiKey: process.env.RELAY_API_KEY });
+const response = await relay.run("openai/gpt-5.5", { input: "Say hello in five words." }, { endpoint: "responses" });
+console.log(outputText(response));
+```
+
+`endpoint` takes a value from the model's `endpoints` (`relay.models.get(name)`); one the model does not list is
+refused by the server before anything runs.
+
 ## Any model: `run()` and model resolution
 
 ```ts
