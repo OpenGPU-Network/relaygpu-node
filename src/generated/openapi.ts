@@ -2536,6 +2536,9 @@ export type paths = {
          *     (`excluded`, each with its reason). While RelayConductor is not offered it
          *     is a `404 MODEL_NOT_FOUND` like any unknown name.
          *
+         *     `?endpoint=` (one of the model's `endpoints`) returns the route fields of
+         *     that API format; see the parameter for the rule.
+         *
          *     `pricing` carries the same rows `GET /v2/pricing` lists for the model —
          *     the default list prices; a custom (partner) tier may have its own
          *     contract rates, which are not shown. `restricted_tiers` names the default
@@ -2552,7 +2555,7 @@ export type paths = {
          *       "sources": ["openai"],
          *       "endpoint": {"method": "POST", "path": "/v2/openai/v1/chat/completions", "operation_id": "openai_chat_completions",
          *                    "model_in_body": true, "model_default": null, "async_default": false, "streams": true},
-         *       "endpoints": ["chat_completions"],
+         *       "endpoints": ["chat_completions", "responses"],
          *       "request_schema": {"type": "object", "required": ["model", "messages"], "properties": {"model": {"type": "string"}, "messages": {"type": "array", "items": {"...": "..."}}, "...": "..."}},
          *       "request_schema_url": "https://relaygpu.com/v2/openapi-public.json#/components/schemas/OpenAIChatRequest",
          *       "request_example": {"model": "openai/gpt-5.4", "messages": [{"role": "user", "content": "Hello"}]},
@@ -12076,7 +12079,7 @@ export type components = {
             endpoint: components["schemas"]["ModelEndpoint"] | null;
             /**
              * Endpoints
-             * @description Chat models: the API formats the model is served in. `chat_completions` is `endpoint` (the primary route); `responses` adds `POST /v2/openai/v1/responses` (the OpenAI Responses API). Null for every other model and when retired
+             * @description Chat models: the API formats the model is served in. `chat_completions` is `endpoint` (the primary route); `responses` adds `POST /v2/openai/v1/responses` (the OpenAI Responses API). Null for every other model and when retired. Pass one as `?endpoint=` to get that format's route, schemas and example
              * @example [
              *       "chat_completions",
              *       "responses"
@@ -24035,7 +24038,10 @@ export interface operations {
     };
     models_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description One of the model's `endpoints`. The route fields (`endpoint`, `request_schema`, `request_schema_url`, `request_example`, `response_schema`, `response_schema_url`, `result_field`) then describe that API format instead of the primary route; every other field is unchanged. Omit it, or send `chat_completions`, for the primary route. On an available model, a name its `endpoints` does not list (any name, when `endpoints` is null) is refused with `403 MODEL_NOT_AVAILABLE`. A retired model ignores it and answers its retired detail; a model you may not see is a `404` as without it. */
+                endpoint?: ("chat_completions" | "responses") | null;
+            };
             header?: {
                 authorization?: string | null;
                 "x-api-key"?: string | null;
@@ -24055,6 +24061,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelDetail"];
+                };
+            };
+            /** @description `MODEL_NOT_AVAILABLE`: the model is available, but `endpoint` names an API format its `endpoints` does not list (any name, when `endpoints` is null). A retired model answers its retired detail instead, and a model you may not see a `404`, whatever `endpoint` says. */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "detail": "openai/gpt-5.5 is not served on endpoint 'responses'; its endpoints: chat_completions.",
+                     *       "error": {
+                     *         "code": "MODEL_NOT_AVAILABLE",
+                     *         "type": "validation",
+                     *         "source": "client",
+                     *         "message": "openai/gpt-5.5 is not served on endpoint 'responses'; its endpoints: chat_completions.",
+                     *         "request_id": "6f1c2a9e-5b7d-4c3e-9a8f-2d1e0b4c7a91"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RelayErrorResponse"];
                 };
             };
             /** @description `MODEL_NOT_FOUND` — no model by this name, offered now or before. */
