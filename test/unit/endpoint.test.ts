@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ModelRetiredError, RelayError, ValidationError, outputText, resolveEndpoint } from "../../src/index.js";
+import { ModelNotAvailableError, ModelRetiredError, RelayError, outputText, resolveEndpoint } from "../../src/index.js";
 import { relayWith } from "../fixtures/catalog.js";
 import { json, mockFetch, relayError } from "./helpers.js";
 
@@ -63,10 +63,10 @@ describe("endpoint option", () => {
   });
 
   it("an endpoint the model does not list: the server's refusal surfaces as its typed error, nothing is submitted, nothing cached", async () => {
-    const m = mockFetch(relayError(422, "VALIDATION_ERROR"), relayError(422, "VALIDATION_ERROR"));
+    const m = mockFetch(relayError(403, "MODEL_NOT_AVAILABLE"), relayError(403, "MODEL_NOT_AVAILABLE"));
     const relay = relayWith(m.fetch);
-    await expect(relay.run("Qwen/qwen3-tts-flash", { input: "hi" }, { endpoint: "responses" })).rejects.toBeInstanceOf(ValidationError);
-    await expect(relay.models.get("Qwen/qwen3-tts-flash", { endpoint: "responses" })).rejects.toBeInstanceOf(ValidationError);
+    await expect(relay.run("Qwen/qwen3-tts-flash", { input: "hi" }, { endpoint: "responses" })).rejects.toBeInstanceOf(ModelNotAvailableError);
+    await expect(relay.models.get("Qwen/qwen3-tts-flash", { endpoint: "responses" })).rejects.toBeInstanceOf(ModelNotAvailableError);
     expect(m.calls.map((c) => c.method)).toEqual(["GET", "GET"]);
   });
 

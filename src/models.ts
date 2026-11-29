@@ -1,5 +1,5 @@
 import type { Relay } from "./client.js";
-import type { ModelDetail, ModelRow, OperationResponse, Schema } from "./types.js";
+import type { ModelDetail, ModelRow, OperationResponse, Schema, operations } from "./types.js";
 
 const MODEL_CACHE_MS = 5 * 60_000;
 
@@ -8,11 +8,11 @@ export type ModelCatalog = Schema<"ModelsResponse">;
 export type PricingResponse = Schema<"PricingResponse">;
 export type TiersResponse = Schema<"TiersResponse">;
 export type HealthResponse = OperationResponse<"health_get", 200>;
-/** An API format a chat model is served in (`ModelDetail.endpoints`): `chat_completions` (its primary route) or `responses`. */
-export type ModelEndpointName = NonNullable<ModelDetail["endpoints"]>[number];
+/** An API format a chat model is served in (`ModelDetail.endpoints`): `chat_completions` (its primary route) or `responses`. The `?endpoint=` query of `GET /v2/models/{model}`. */
+export type ModelEndpointName = NonNullable<NonNullable<operations["models_get"]["parameters"]["query"]>["endpoint"]>;
 
 export interface ModelGetOptions {
-  /** Describe this endpoint instead of the primary one: `endpoint`, the schemas, the example and `result_field` are the asked endpoint's (sent as `?endpoint=`). An endpoint the model does not list is refused by the server. */
+  /** Describe this endpoint instead of the primary one: `endpoint`, the schemas, the example and `result_field` are the asked endpoint's (sent as `?endpoint=`). An endpoint the model does not list is refused by the server (403 `MODEL_NOT_AVAILABLE`). */
   endpoint?: ModelEndpointName;
 }
 
