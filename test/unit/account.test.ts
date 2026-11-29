@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Account } from "../../src/account.js";
 import type { Relay } from "../../src/client.js";
-import { AuthenticationError, PermissionDeniedError } from "../../src/errors.js";
+import { AuthenticationError, CapacityError, PermissionDeniedError } from "../../src/errors.js";
 import { HttpClient } from "../../src/http.js";
 import { json, mockFetch, relayError } from "./helpers.js";
 
@@ -58,6 +58,36 @@ describe("account routes", () => {
     expect(req(0)).toMatchObject({ method: "PATCH", path: "/v2/customer/model-allowlist", body: { model_allowlist: ["direct.openai.openai/gpt-5.2"] } });
     await account.setModelAllowlist(null);
     expect(req(1).body).toEqual({ model_allowlist: null });
+  });
+
+  it("connected apps and log out everywhere hit the documented routes", async () => {
+    const apps = { grants: [{ grant_id: "g/1", client_id: "c", scope: "relay", created_at: "t" }], spend_cap: { limit_usd: null, remaining_usd: null } };
+    const { account, req } = make(json(200, apps), json(204, undefined), json(200, { limit_usd: 20, remaining_usd: 20 }), json(200, { limit_usd: null, remaining_usd: null }), json(204, undefined));
+    expect(await account.connectedApps()).toEqual(apps);
+    expect(await account.disconnectApp("g/1")).toBeUndefined();
+    expect((await account.setConnectedAppsSpendCap(20)).remaining_usd).toBe(20);
+    await account.setConnectedAppsSpendCap(null);
+    expect(await account.revokeSessions()).toBeUndefined();
+    expect([0, 1, 2, 3, 4].map((i) => `${req(i).method} ${req(i).path}`)).toEqual([
+      "GET /v2/customer/oauth/grants",
+      "DELETE /v2/customer/oauth/grants/g%2F1",
+      "PATCH /v2/customer/oauth/spend-cap",
+      "PATCH /v2/customer/oauth/spend-cap",
+      "POST /v2/customer/sessions/revoke",
+    ]);
+    expect(req(2).body).toEqual({ limit_usd: 20 });
+    expect(req(3).body).toEqual({ limit_usd: null });
+    expect(req(4).body).toBeUndefined();
+  });
+
+  it("revokeSessions is never retried, and an API key's refusal surfaces as the server's class", async () => {
+    const m = mockFetch(relayError(503, null), json(204, undefined));
+    const account = new Account({ _http: new HttpClient({ jwt: "a.b.c", baseUrl: "http://relay.test", fetch: m.fetch }) } as unknown as Relay);
+    await expect(account.revokeSessions()).rejects.toBeInstanceOf(CapacityError);
+    expect(m.calls).toHaveLength(1);
+    expect(m.calls[0].headers.authorization).toBe("Bearer a.b.c");
+    const { account: keyed } = make(relayError(401, null));
+    await expect(keyed.revokeSessions()).rejects.toBeInstanceOf(AuthenticationError);
   });
 
   it("F9: an inference key's 403 surfaces as PermissionDeniedError (no client-side guessing)", async () => {

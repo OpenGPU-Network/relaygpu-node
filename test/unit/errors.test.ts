@@ -6,6 +6,7 @@ import {
   IdempotencyKeyReusedError,
   InvalidRequestError,
   KeyBudgetExhaustedError,
+  KeyLimitReachedError,
   ModelNotFoundError,
   PermissionDeniedError,
   RateLimitError,
@@ -79,6 +80,16 @@ describe("errorFromResponse", () => {
     const detail = [{ loc: ["body", "prompt"], msg: "Field required", type: "missing" }];
     const e = errorFromResponse(422, { detail, error: { code: "VALIDATION_ERROR", type: "validation", source: "client", message: "1 error", request_id: "r" } }, h());
     expect(e.detail).toEqual(detail);
+  });
+
+  it("errorDetail carries error.detail beside the legacy detail (KEY_LIMIT_REACHED counts)", () => {
+    const body = envelope("KEY_LIMIT_REACHED", { detail: { current_keys: 2, max_keys: 2 } });
+    const e = errorFromResponse(403, { ...body, detail: "You have reached the maximum number of API keys for your tier (2/2)" }, h());
+    expect(e).toBeInstanceOf(KeyLimitReachedError);
+    expect(e.detail).toBe("You have reached the maximum number of API keys for your tier (2/2)");
+    expect(e.errorDetail).toEqual({ current_keys: 2, max_keys: 2 });
+    expect(errorFromResponse(402, envelope("KEY_BUDGET_EXHAUSTED"), h()).errorDetail).toBeNull();
+    expect(errorFromResponse(502, "<html>bad gateway</html>", h()).errorDetail).toBeNull();
   });
 });
 

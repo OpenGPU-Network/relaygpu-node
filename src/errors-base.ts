@@ -8,6 +8,7 @@ export interface RelayErrorInit {
   type?: string | null;
   requestId?: string | null;
   detail?: unknown;
+  errorDetail?: unknown;
   retryAfter?: number | null;
   headers?: Headers | null;
 }
@@ -18,7 +19,13 @@ export class RelayError extends Error {
   readonly code: string | null;
   readonly type: string | null;
   readonly requestId: string | null;
+  /** The body's legacy `detail`: a string, the field list on request validation, or an object. */
   readonly detail: unknown;
+  /**
+   * `error.detail`, the structured detail when the API sends one: `{ current_keys, max_keys }` on
+   * `KEY_LIMIT_REACHED`, `{ upstream_code }` on `UPSTREAM_ERROR`; `null` when absent.
+   */
+  readonly errorDetail: unknown;
   /** Seconds, from `Retry-After` (429/503 and `409 IDEMPOTENCY_IN_PROGRESS`). */
   readonly retryAfter: number | null;
 
@@ -30,6 +37,7 @@ export class RelayError extends Error {
     this.type = init.type ?? null;
     this.requestId = init.requestId ?? null;
     this.detail = init.detail;
+    this.errorDetail = init.errorDetail ?? null;
     this.retryAfter = init.retryAfter ?? null;
   }
 }

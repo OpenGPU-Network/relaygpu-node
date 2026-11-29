@@ -15,7 +15,7 @@ try {
     },
   );
   const urls = task.result?.urls as string[] | undefined;
-  console.log("video:", urls?.[0]); // expires 1 h after completion unless you pass storeOutput
+  console.log("video:", urls?.[0]); // expires 1 h after completion by default, unless you pass storeOutput
 } catch (e) {
   // The task ran and failed: e.code is the task's error_code (e.g. CONTENT_POLICY_DECLINED, UPSTREAM_TIMEOUT).
   if (e instanceof TaskFailedError) console.error(`task ${e.taskId} failed: ${e.code ?? "unclassified"}: ${e.message}`);

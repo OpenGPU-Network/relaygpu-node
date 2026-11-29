@@ -174,7 +174,11 @@ export type WebhookDeliveryListParams = NonNullable<operations["customer_webhook
 class WebhookDeliveries {
   constructor(private readonly relay: Relay) {}
 
-  /** `GET /v2/customer/webhook-deliveries`, newest first; pass `next_page` back as `page`. JWT or superkey. */
+  /**
+   * `GET /v2/customer/webhook-deliveries`, newest first; pass `next_page` back as `page`. `start_time` /
+   * `end_time` (Unix seconds; inclusive / exclusive, default now) narrow it to tasks or runs created in that
+   * window (creation, not delivery). JWT or superkey.
+   */
   async list(params: WebhookDeliveryListParams = {}): Promise<WebhookDeliveryPage> {
     return (await this.relay._http.request<WebhookDeliveryPage>("GET", "/v2/customer/webhook-deliveries", { query: params })).data;
   }

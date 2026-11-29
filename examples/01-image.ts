@@ -8,12 +8,13 @@ import { Relay, ContentPolicyDeclinedError, InsufficientCreditsError } from "@re
 const relay = new Relay({ apiKey: process.env.RELAY_API_KEY, baseUrl: process.env.RELAY_BASE_URL });
 
 try {
-  const { images } = await relay.image.generate("Qwen/qwen-image", {
+  const { images } = await relay.image.generate("black-forest-labs/FLUX-2-pro", {
     prompt: process.argv[2] ?? "A red fox in an autumn forest",
-    size: "1024x1024",
+    width: 1024,
+    height: 1024,
   });
   const image = images[0];
-  console.log("url:", image.url); // a link that lives 1 h; pass { storeOutput: "relay7d" } to keep it longer
+  console.log("url:", image.url); // a link that lives 1 h by default; pass { storeOutput: "relay7d" } to keep it longer
 
   const blob = await image.toBlob();
   const file = join(tmpdir(), `relay-image.${blob.type.split("/")[1] || "bin"}`);

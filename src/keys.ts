@@ -42,8 +42,10 @@ export class Keys {
   /**
    * `POST /v2/customer/keys`. The response's `key` is the full secret and is returned **only here**,
    * once; store it now (every later response masks it). The first key on a custom tier becomes the
-   * superkey (`is_superkey: true`). `key_budget` is custom-tier only (403 otherwise). Never retried
-   * (a retry could mint twice).
+   * superkey (`is_superkey: true`). `key_budget` is custom-tier only (403 otherwise). Each
+   * `restrictions.rate_limits` value is at least 1 and at most the tier's (refused otherwise). At the tier's
+   * key limit the server answers `KeyLimitReachedError`, whose `errorDetail` is `{ current_keys, max_keys }`.
+   * Never retried (a retry could mint twice).
    */
   async create(params: CreateKeyParams): Promise<CreatedKey> {
     return (await this.relay._http.request<CreatedKey>("POST", "/v2/customer/keys", { body: params })).data;
@@ -58,7 +60,7 @@ export class Keys {
     throw new KeyNotFoundError({ message: `Key not found: ${keyId}`, code: "KEY_NOT_FOUND" });
   }
 
-  /** `PATCH /v2/customer/keys/{key_id}`: send only what changes; `restrictions` is replaced, not merged. */
+  /** `PATCH /v2/customer/keys/{key_id}`: send only what changes; `restrictions` is replaced, not merged (each `rate_limits` value at least 1). */
   async update(keyId: string, patch: UpdateKeyParams): Promise<KeyMutationResult> {
     return (await this.relay._http.request<KeyMutationResult>("PATCH", keyPath(keyId), { body: patch })).data;
   }

@@ -15,7 +15,8 @@ const video = new Blob([new Uint8Array(await readFile(videoPath))]); // media ty
 
 try {
   // Form 1, explicit: host the file yourself and get a link any *_url field takes.
-  // relay1h is free; relay1d / relay7d / relay30d are billed per file (GET /v2/pricing → media_storage).
+  // relay1h is free once your account has topped up (or holds an active promo); relay1d / relay7d /
+  // relay30d are billed per file (GET /v2/pricing → media_storage).
   const file = await relay.files.upload(video, { retention: "relay1d", filename: basename(videoPath) });
   console.log("uploaded:", file.file_id, file.url, "expires", file.expires_at);
 

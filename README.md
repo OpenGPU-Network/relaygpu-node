@@ -5,7 +5,7 @@
 The TypeScript client for [Relay](https://relaygpu.com): image, video and audio generation, async tasks,
 file uploads, webhook verification, workflows, account and keys, with typed errors. Request and response
 types are generated from Relay's public OpenAPI spec. Chat is not wrapped: point the OpenAI
-SDK at Relay ([quickstart 6](#6-chat-use-the-sdk-you-already-have)).
+SDK at Relay ([quickstart 6](#6-text-use-the-sdk-you-already-have)).
 
 ```bash
 npm install @relaygpu/client
@@ -39,7 +39,7 @@ They read `RELAY_API_KEY`, and `RELAY_BASE_URL` when set.
 
 ### 1. Image
 
-Generate an image with `Qwen/qwen-image`, print its link and save it. ([`examples/01-image.ts`](examples/01-image.ts))
+Generate an image with `black-forest-labs/FLUX-2-pro`, print its link and save it. ([`examples/01-image.ts`](examples/01-image.ts))
 
 ```ts
 import { writeFile } from "node:fs/promises";
@@ -50,12 +50,13 @@ import { Relay, ContentPolicyDeclinedError, InsufficientCreditsError } from "@re
 const relay = new Relay({ apiKey: process.env.RELAY_API_KEY, baseUrl: process.env.RELAY_BASE_URL });
 
 try {
-  const { images } = await relay.image.generate("Qwen/qwen-image", {
+  const { images } = await relay.image.generate("black-forest-labs/FLUX-2-pro", {
     prompt: process.argv[2] ?? "A red fox in an autumn forest",
-    size: "1024x1024",
+    width: 1024,
+    height: 1024,
   });
   const image = images[0];
-  console.log("url:", image.url); // a link that lives 1 h; pass { storeOutput: "relay7d" } to keep it longer
+  console.log("url:", image.url); // a link that lives 1 h by default; pass { storeOutput: "relay7d" } to keep it longer
 
   const blob = await image.toBlob();
   const file = join(tmpdir(), `relay-image.${blob.type.split("/")[1] || "bin"}`);
@@ -90,7 +91,7 @@ try {
     },
   );
   const urls = task.result?.urls as string[] | undefined;
-  console.log("video:", urls?.[0]); // expires 1 h after completion unless you pass storeOutput
+  console.log("video:", urls?.[0]); // expires 1 h after completion by default, unless you pass storeOutput
 } catch (e) {
   // The task ran and failed: e.code is the task's error_code (e.g. CONTENT_POLICY_DECLINED, UPSTREAM_TIMEOUT).
   if (e instanceof TaskFailedError) console.error(`task ${e.taskId} failed: ${e.code ?? "unclassified"}: ${e.message}`);
@@ -119,7 +120,8 @@ const video = new Blob([new Uint8Array(await readFile(videoPath))]); // media ty
 
 try {
   // Form 1, explicit: host the file yourself and get a link any *_url field takes.
-  // relay1h is free; relay1d / relay7d / relay30d are billed per file (GET /v2/pricing → media_storage).
+  // relay1h is free once your account has topped up (or holds an active promo); relay1d / relay7d /
+  // relay30d are billed per file (GET /v2/pricing → media_storage).
   const file = await relay.files.upload(video, { retention: "relay1d", filename: basename(videoPath) });
   console.log("uploaded:", file.file_id, file.url, "expires", file.expires_at);
 
@@ -261,7 +263,7 @@ import { Relay, isAccepted } from "@relaygpu/client";
 
 const relay = new Relay({ apiKey: process.env.RELAY_API_KEY, baseUrl: process.env.RELAY_BASE_URL });
 
-const out = await relay.run("Qwen/qwen-image", { prompt: "a lighthouse at dusk" }); // the output body
+const out = await relay.run("black-forest-labs/FLUX-2-pro", { prompt: "a lighthouse at dusk" }); // the output body
 const sub = await relay.run("KlingTeam/v3-T2V", { prompt: "waves", duration: 3 }, { wait: false });
 if (isAccepted(sub)) console.log(sub.task_id); // the 202 envelope
 ```
@@ -296,7 +298,7 @@ const task = await relay.tasks.wait(taskId, {
 every second. `onProgress` fires on status transitions (`queued` → `running` → `completed`) with
 `elapsed_seconds`, and that is all there is: no queue position, no logs and no cancel, by design. A failed
 task throws `TaskFailedError` with `code` = the task's `error_code`. Task polls need no key: the task id is
-the access token. A task's result expires 1 hour after it finishes.
+the access token. A task's result expires 1 hour after it finishes, by default.
 
 Workflow runs have no long-poll: `workflows.waitRun` polls the run every 1 s, backing off to 5 s (default
 budget 30 min).
@@ -330,6 +332,8 @@ await relay.files.list({ source: "upload" });
 await relay.files.delete(file.file_id); // the link goes down now; no refund
 ```
 
+- Only image, video and audio files are accepted; any other type is refused with `415`
+  (`FILE_TYPE_UNSUPPORTED`).
 - Any `*_url` / `*_urls` input also takes a `Blob`, `Uint8Array`, `ArrayBuffer` or `ReadableStream`: the SDK
   uploads it first and sends the link (quickstart 3). Implicit uploads use `relay1h` unless you pass
   `{ upload: { retention: "relay1d" } }`.
@@ -337,7 +341,9 @@ await relay.files.delete(file.file_id); // the link goes down now; no refund
   larger ones are still uploaded.
 - One file is at most 100 MB (`FileTooLargeError`). The media type comes from `Blob.type`, else from the
   file's first bytes.
-- `relay1h` is free within a daily quota; `relay1d`, `relay7d` and `relay30d` are billed per file at upload.
+- `relay1h` is free within a daily quota, for accounts that have topped up at least once or hold an active
+  promo (otherwise the upload is refused with `402`); `relay1d`, `relay7d` and `relay30d` are billed per file
+  at upload.
 
 ## How long result links live
 
@@ -345,7 +351,7 @@ Result links (`urls`, `audio_url`, …) and uploaded files expire. By default a 
 after the task finishes. To keep outputs longer, buy storage per request with `storeOutput`:
 
 ```ts
-await relay.image.generate("Qwen/qwen-image", { prompt: "a lighthouse" }, { storeOutput: "relay7d" });
+await relay.image.generate("black-forest-labs/FLUX-2-pro", { prompt: "a lighthouse" }, { storeOutput: "relay7d" });
 ```
 
 | `storeOutput` / `retention` | Lifetime | Fee |
@@ -374,6 +380,9 @@ checks the signature and the timestamp (±5 min) and returns the typed event, di
 - Delivery is at-least-once: dedupe on the `webhook-id` header.
 - `relay.webhooks.secret()`, `.rotateSecret()` and `.deliveries.list()` / `.deliveries.get(taskIdOrRunId)`
   need a JWT or a partner superkey.
+- `deliveries.list({ start_time, end_time })` narrows the list to tasks or runs created in that window (Unix
+  seconds; `start_time` inclusive, `end_time` exclusive and now by default). The window is on when the task was
+  created, not on when it was delivered.
 
 ## Errors
 
@@ -404,7 +413,7 @@ back to the status class and keeps `e.code`; `e.code` may also be `null`.
 import { KeyBudgetExhaustedError, RateLimitError, RelayAPIError } from "@relaygpu/client";
 
 try {
-  await relay.image.generate("Qwen/qwen-image", { prompt: "a lighthouse" });
+  await relay.image.generate("black-forest-labs/FLUX-2-pro", { prompt: "a lighthouse" });
 } catch (e) {
   if (e instanceof KeyBudgetExhaustedError) console.error("this key's budget is spent");
   else if (e instanceof RateLimitError) console.error(`retry in ${e.retryAfter}s`);
@@ -415,6 +424,9 @@ try {
 
 - `e.requestId` is the id to quote to support; `e.retryAfter` (seconds) is set from `Retry-After`;
   `e.detail` is the server's detail.
+- `e.errorDetail` is the structured detail when the server sends one (`error.detail` in the body), else
+  `null`. At the tier's key limit, `keys.create` throws `KeyLimitReachedError` with
+  `e.errorDetail` = `{ current_keys: 2, max_keys: 2 }`; on `UPSTREAM_ERROR` it carries `upstream_code`.
 - `TaskFailedError`: an async task (or workflow run) ended `failed`; `e.code` is the task's `error_code`,
   `e.taskId` and `e.task` carry the rest.
 - `APIConnectionError` (no HTTP answer), `APITimeoutError` (a `timeoutMs` ran out),
@@ -441,12 +453,27 @@ await relay.keys.revoke(keyId);
 These routes take a dashboard JWT or a custom-tier superkey. A plain inference key gets the server's 403
 (`PermissionDeniedError`); the SDK does not guess the key class. `keys.create` returns the full secret in
 `key` once; every later response masks it, so store it then. Address keys by `key_id`. `key_budget` is for
-custom tiers only.
+custom tiers only. A key's `restrictions.rate_limits` values are each at least 1 (a lower value is refused) and
+narrow the tier's limit; they are checked against the account's shared per-minute count.
+
+These take a dashboard login (`new Relay({ jwt })`) only; an API key or a superkey is refused:
+
+```ts
+const apps = await relay.account.connectedApps(); // { grants: [...], spend_cap: { limit_usd, remaining_usd } }
+await relay.account.disconnectApp(apps.grants[0].grant_id); // its access ends within 5 minutes
+await relay.account.setConnectedAppsSpendCap(20); // null removes the cap
+await relay.account.revokeSessions(); // log out everywhere
+```
+
+Connected apps are the apps you connected to your account through OAuth; they share one spend cap.
+`revokeSessions()` ends every dashboard login of the account, the client's own `jwt` included: its next call
+throws `AuthenticationError`, and signing in again works at once. API keys, the superkey and connected apps keep
+working; to stop one of those, revoke the key or disconnect the app.
 
 ## Cost estimates
 
 ```ts
-const est = await relay.estimateCost("KlingTeam/v3-T2V", { duration_seconds: 3, quality_mode: "std" });
+const est = await relay.estimateCost("KlingTeam/v3-T2V", { duration_seconds: 3, quality_mode: "std", sound: false });
 console.log(est.usd, est.basis);
 ```
 

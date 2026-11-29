@@ -88,6 +88,7 @@ export function errorFromResponse(status: number, body: unknown, headers: Header
     type,
     requestId,
     detail,
+    errorDetail: err?.detail,
     retryAfter: parseRetryAfter(headers.get("retry-after")),
     headers,
   });

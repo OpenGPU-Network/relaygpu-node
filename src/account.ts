@@ -20,6 +20,9 @@ export type CustomerPricing = OperationResponse<"customer_pricing_get">;
 export type Profile = OperationResponse<"customer_profile_get">;
 export type ModelAllowlist = OperationResponse<"customer_model_allowlist_get">;
 export type ModelAllowlistUpdate = OperationResponse<"customer_model_allowlist_update">;
+export type ConnectedApps = OperationResponse<"customer_oauth_grants_list">;
+export type ConnectedApp = ConnectedApps["grants"][number];
+export type SpendCap = OperationResponse<"customer_oauth_spend_cap_update">;
 
 /**
  * Account reads (Customer + Metrics ops). Auth: a dashboard JWT, or the superkey of a partner
@@ -84,5 +87,35 @@ export class Account {
    */
   async setModelAllowlist(list: string[] | null): Promise<ModelAllowlistUpdate> {
     return (await this.relay._http.request<ModelAllowlistUpdate>("PATCH", "/v2/customer/model-allowlist", { body: { model_allowlist: list } })).data;
+  }
+
+  /**
+   * `POST /v2/customer/sessions/revoke`: log out everywhere. Ends every dashboard login of the account,
+   * this client's JWT included (its next call answers `AuthenticationError`, 401). API keys, the superkey
+   * and connected apps keep working. **JWT only.** Never retried.
+   */
+  async revokeSessions(): Promise<void> {
+    await this.relay._http.request("POST", "/v2/customer/sessions/revoke");
+  }
+
+  /** `GET /v2/customer/oauth/grants`: the apps connected through OAuth, and the one spend cap they share. **JWT only.** */
+  connectedApps(): Promise<ConnectedApps> {
+    return this.#get("/v2/customer/oauth/grants");
+  }
+
+  /**
+   * `DELETE /v2/customer/oauth/grants/{grant_id}`: disconnects an app. It gets no new credential, and the one
+   * it holds expires within 5 minutes. An unknown id throws `OauthGrantNotFoundError` (404). **JWT only.**
+   */
+  async disconnectApp(grantId: string): Promise<void> {
+    await this.relay._http.request("DELETE", `/v2/customer/oauth/grants/${pathId(grantId)}`);
+  }
+
+  /**
+   * `PATCH /v2/customer/oauth/spend-cap`: sets the cap on what connected apps may spend (USD, above 0), or
+   * removes it with `null`. Setting it restarts the remaining amount at the new limit. **JWT only.**
+   */
+  async setConnectedAppsSpendCap(limitUsd: number | null): Promise<SpendCap> {
+    return (await this.relay._http.request<SpendCap>("PATCH", "/v2/customer/oauth/spend-cap", { body: { limit_usd: limitUsd } })).data;
   }
 }

@@ -73,7 +73,7 @@ async function runSelfTest(port: number): Promise<boolean> {
   };
   const base = { created_at: new Date().toISOString(), elapsed_seconds: 42, mode: "direct" };
   const results = [
-    (await post({ ...base, event: "task.completed", status: "completed", task_id: "direct:self-test", model: "Qwen/qwen-image", result: { urls: ["https://cdn.relaygpu.com/content/x"] } })) === 204,
+    (await post({ ...base, event: "task.completed", status: "completed", task_id: "direct:self-test", model: "black-forest-labs/FLUX-2-pro", result: { urls: ["https://cdn.relaygpu.com/content/x"] } })) === 204,
     (await post({ ...base, event: "workflow.failed", status: "completed", task_id: "wf:self-test", mode: "workflows", model: "script-voiceover", result: { status: "cancelled" } })) === 204,
     (await post({ ...base, event: "task.completed", status: "completed", task_id: "direct:tampered" }, true)) === 400,
   ];

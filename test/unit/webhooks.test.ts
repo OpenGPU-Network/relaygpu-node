@@ -171,10 +171,10 @@ describe("webhooks namespace routes", () => {
 
   it("deliveries.list encodes filters; deliveries.get keeps the run id raw in the path", async () => {
     const { m, wh } = make(json(200, { object: "page", data: [], has_more: false, next_page: null }), json(200, { task_id: "wf:abc" }));
-    await wh.deliveries.list({ event: "workflow.completed", outcome: "gave_up", task_id: "wf:abc", limit: 5, page: "cur" });
+    await wh.deliveries.list({ event: "workflow.completed", outcome: "gave_up", task_id: "wf:abc", limit: 5, page: "cur", start_time: 1795000000, end_time: 1795086400 });
     const u = new URL(m.calls[0].url);
     expect(u.pathname).toBe("/v2/customer/webhook-deliveries");
-    expect(Object.fromEntries(u.searchParams)).toEqual({ event: "workflow.completed", outcome: "gave_up", task_id: "wf:abc", limit: "5", page: "cur" });
+    expect(Object.fromEntries(u.searchParams)).toEqual({ event: "workflow.completed", outcome: "gave_up", task_id: "wf:abc", limit: "5", page: "cur", start_time: "1795000000", end_time: "1795086400" });
     await wh.deliveries.get("wf:7c9e6679-7425");
     expect(m.calls[1].url).toBe("http://relay.test/v2/customer/webhook-deliveries/wf:7c9e6679-7425");
   });

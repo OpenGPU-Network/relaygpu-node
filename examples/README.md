@@ -15,7 +15,7 @@ After a change to the SDK, run `npm pack` again and `npm install` here again (th
 
 | File | What it does | Run | Billed |
 |---|---|---|---|
-| `01-image.ts` | `Qwen/qwen-image`, prints the link, saves the image to the temp dir | `npx tsx 01-image.ts ["prompt"]` | yes |
+| `01-image.ts` | `black-forest-labs/FLUX-2-pro`, prints the link, saves the image to the temp dir | `npx tsx 01-image.ts ["prompt"]` | yes |
 | `02-video-wait.ts` | Kling v3 T2V, 3 s, `std`; waits with progress | `npx tsx 02-video-wait.ts ["prompt"]` | yes |
 | `03-upload-motion-control.ts` | explicit upload (`relay1d`) + implicit Blob upload into Kling v3 Motion Control; returns the `202`, deletes the explicit upload | `npx tsx 03-upload-motion-control.ts <video.mp4> <image URL>` | yes |
 | `04-webhook-receiver.ts` | verifies deliveries on `:8787` with `RELAY_WEBHOOK_SECRET` | `npx tsx 04-webhook-receiver.ts` | no |
