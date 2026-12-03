@@ -2649,6 +2649,8 @@ export type paths = {
          *     | user | string | - | Unique end-user identifier for abuse monitoring |
          *     | safety_identifier | string | - | A stable, non-identifying end-user id for abuse detection (the newer form of `user`) |
          *     | prompt_cache_key | string | - | A stable key for requests sharing a long prefix, so the provider can reuse its prompt cache |
+         *     | prompt_cache_retention | string | - | How long the provider keeps the prompt cache: `in_memory` or `24h` (other values 422; not carried by `relay/conductor`) |
+         *     | prompt_cache_options | object | - | Not offered: refused with 422; use `prompt_cache_retention` |
          *     | verbosity | string | - | Answer length on models that take it: `low`, `medium` or `high` |
          *     | reasoning_effort | string | - | `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`; each reasoning model takes its own subset (400 otherwise) |
          *     | mode | string | `auto` | Request-body routing field: `auto` or `direct` (`opengpu` is deprecated) |
@@ -2768,19 +2770,27 @@ export type paths = {
          *     `parallel_tool_calls`, `reasoning` (`effort`, `summary`), `include`
          *     (`reasoning.encrypted_content` only), `max_output_tokens` (at most the model's output limit),
          *     `temperature`, `top_p`, `metadata`, `text`, `truncation`, `prompt_cache_key`,
-         *     `safety_identifier`, `stream`, `mode`.
+         *     `prompt_cache_retention`, `safety_identifier`, `stream`, `mode`.
          *
          *     ## Refused with 422 before anything runs
          *     `store: true`, `previous_response_id`, `conversation`, `background: true`, `stream_options`,
+         *     `prompt_cache_options`,
          *     a tool of any type other than `function`, an `include` value other than
-         *     `reasoning.encrypted_content`, `max_output_tokens` above the model's output limit, and a
-         *     sampling field the model does not take (each model's own rule, named in the message).
+         *     `reasoning.encrypted_content`, and `max_output_tokens` above the model's output limit.
+         *
+         *     ## Sampling
+         *     `temperature` and `top_p` are passed to the model as sent. A value the model does not take
+         *     comes back as the model's own refusal: `400 UPSTREAM_INVALID_REQUEST` with its message, unbilled.
          *
          *     ## Streaming
          *     `stream: true` answers Server-Sent Events in OpenAI's typed-event format (`event:` + `data:`
          *     pairs, `response.created` through `response.completed`); usage arrives on `response.completed`.
          *     A failure before the first event is an ordinary HTTP error; after it, one
          *     `data: {"error": {...}}` frame ends the stream.
+         *
+         *     ## Cut-off answers
+         *     An answer cut short (`max_output_tokens` spent) is a `200` with `status: "incomplete"` and
+         *     `incomplete_details.reason`, even with an empty `output`, and is billed on the usage it reports.
          *
          *     ## Mode
          *     Direct mode only: `mode` `auto` or `direct`; `opengpu` is refused with 422. No `async`: use
@@ -12618,6 +12628,16 @@ export type components = {
              */
             prompt_cache_key?: string | null;
             /**
+             * Prompt Cache Options
+             * @description Not offered: a value is refused with 422. Use `prompt_cache_retention`.
+             */
+            prompt_cache_options?: unknown | null;
+            /**
+             * Prompt Cache Retention
+             * @description How long the provider keeps the prompt cache for this request: `in_memory` or `24h`. Any other value is refused with 422. Each model takes its own of the two and answers the other with a 400. Not carried by `relay/conductor`.
+             */
+            prompt_cache_retention?: ("in_memory" | "24h") | null;
+            /**
              * Reasoning
              * @description Reasoning controls object (e.g. {"effort": "high", "max_tokens": 2048, "exclude": false}); reasoning models only
              */
@@ -12870,6 +12890,16 @@ export type components = {
              * @description A stable key for requests that share a long prefix, so the provider can reuse its prompt cache across them. Forwarded as sent.
              */
             prompt_cache_key?: string | null;
+            /**
+             * Prompt Cache Options
+             * @description Not offered: a value is refused with 422. Use `prompt_cache_retention`.
+             */
+            prompt_cache_options?: unknown | null;
+            /**
+             * Prompt Cache Retention
+             * @description How long the provider keeps the prompt cache for this request: `in_memory` or `24h`. Any other value is refused with 422. Each model takes its own of the two and answers the other with a 400. Not carried by `relay/conductor`.
+             */
+            prompt_cache_retention?: ("in_memory" | "24h") | null;
             /** @description Reasoning controls */
             reasoning?: components["schemas"]["ResponsesReasoning"] | null;
             /**
@@ -12897,7 +12927,7 @@ export type components = {
             } | null;
             /**
              * Temperature
-             * @description Sampling temperature. A model that does not take it, or takes only some values, refuses others with 422 naming what it takes.
+             * @description Sampling temperature, passed to the model as sent. A value the model does not take comes back as the model's own refusal (400).
              */
             temperature?: number | null;
             /**
@@ -12923,7 +12953,7 @@ export type components = {
             }[] | null;
             /**
              * Top P
-             * @description Nucleus sampling. A model that does not take it refuses it with 422.
+             * @description Nucleus sampling, passed to the model as sent. A value the model does not take comes back as the model's own refusal (400).
              */
             top_p?: number | null;
             /**
