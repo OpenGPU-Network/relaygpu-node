@@ -38,7 +38,9 @@ for (const tag of Object.keys(byTag).sort()) {
 modelLines.push("}", "");
 await writeFile(new URL("../src/generated/models.ts", import.meta.url), modelLines.join("\n"));
 
-// Error-code subclasses: codes from x-relay-error-codes, HTTP status from the hand-kept map.
+// Error-code subclasses: codes from x-relay-error-codes, HTTP status from the hand-kept map. An entry is the
+// status, or { status, base } when the class family differs from the wire status (provider codes answer 500
+// but stay ProviderError, base 502).
 const codes = spec.components.schemas.RelayError.properties.code["x-relay-error-codes"];
 const statuses = JSON.parse(await readFile(new URL("../src/error-statuses.json", import.meta.url), "utf8"));
 const BASES = { 400: "InvalidRequestError", 401: "AuthenticationError", 402: "InsufficientCreditsError", 403: "PermissionDeniedError", 404: "NotFoundError", 409: "ConflictError", 410: "GoneError", 422: "ValidationError", 429: "RateLimitError", 500: "RelayInternalError", 502: "ProviderError", 503: "CapacityError", 504: "UpstreamTimeoutError" };
@@ -51,8 +53,9 @@ if (unmapped.length) console.warn(`gen: no HTTP status in src/error-statuses.jso
 const lines = [banner, `import { ${[...new Set(Object.values(BASES))].sort().join(", ")}, RelayAPIError } from "../errors-base.js";`, ""];
 const table = [];
 for (const code of codes) {
-  const status = statuses[code];
-  const base = BASES[status] ?? "RelayAPIError";
+  const entry = statuses[code];
+  const status = entry?.status ?? entry;
+  const base = BASES[entry?.base ?? status] ?? "RelayAPIError";
   const name = className(code);
   if (name === base) { table.push(`  ${code}: ${base},`); continue; } // the code IS the base (e.g. VALIDATION_ERROR)
   lines.push(`/** \`${code}\`${status ? ` (HTTP ${status})` : ""}. */`, `export class ${name} extends ${base} {}`);

@@ -61,8 +61,10 @@ export function parseRetryAfter(value: string | null): number | null {
 }
 
 function classFor(status: number, code: string | null, streamType: string | null): APIErrorClass {
-  const base = (streamType && STREAM_TYPE_CLASSES[streamType]) || STATUS_CLASSES[status] || RelayAPIError;
   const refined = code ? (ERROR_CODE_CLASSES as Record<string, APIErrorClass>)[code] : undefined;
+  // Provider failures answer 500 (since 2026-12-08): a 500 carrying a provider code is a ProviderError, not RelayInternalError.
+  const providerAt500 = status === 500 && refined?.prototype instanceof ProviderError;
+  const base = providerAt500 ? ProviderError : (streamType && STREAM_TYPE_CLASSES[streamType]) || STATUS_CLASSES[status] || RelayAPIError;
   // A code only narrows: it applies when its class sits under the status class (VALIDATION_ERROR at 400 stays InvalidRequestError).
   return refined && (refined === base || refined.prototype instanceof base) ? refined : base;
 }
