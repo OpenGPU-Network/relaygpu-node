@@ -2992,7 +2992,7 @@ export type paths = {
         put?: never;
         /**
          * Start a Smith session
-         * @description Starts a session at a level. The level is fixed for the session; it is named from its first message until renamed.
+         * @description Starts a session at a level. The session runs on the level's current model; it is named from its first message until renamed.
          */
         post: operations["smith_sessions_create"];
         delete?: never;
