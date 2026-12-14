@@ -75,7 +75,7 @@ describe("image.generate", () => {
     expectTypeOf<GeminiIn>().not.toHaveProperty("model");
     type AnyIn = Parameters<typeof relay.image.generate<"someone/new-model">>[1];
     expectTypeOf<AnyIn>().toEqualTypeOf<Record<string, unknown>>();
-    // @ts-expect-error prompt is required on the gemini route
-    void (() => relay.image.generate("google/gemini-3-pro-image", { aspect_ratio: "1:1" }));
+    // @ts-expect-error prompt is required on the seedream route
+    void (() => relay.image.generate("ByteDance/doubao-seedream-5-0-pro-260628", { size: "2K" }));
   });
 });

@@ -1795,11 +1795,12 @@ export type paths = {
          *     - `google/gemini-2.5-flash-image` — fast/cheap, aspect_ratio, `images` (1-3); flat per-image price
          *     - `google/gemini-3.1-flash-image-preview` — fast, per-resolution billing (`0.5K`/`1K`/`2K`/`4K` via image_size), all fourteen aspect ratios incl. `1:4`/`4:1`/`1:8`/`8:1`, `images` (1-14)
          *     - `google/gemini-nano-banana-2.1` — `images` (1-14), extra aspect ratios `1:4`/`4:1`/`1:8`/`8:1`, `1K`/`2K`/`4K`; omit aspect_ratio to let the model choose
+         *     - `google/gemini-nano-banana-3`: as 2.1, plus `thinking_level`, `background`, `mime_type` (JPEG by default), `person_generation`, `prominent_people`, and `task: upscale` to enlarge the reference image(s) to `2K` or `4K` with no prompt
          *
          *     ## Required Parameters
          *     | Parameter | Type | Description |
          *     |-----------|------|-------------|
-         *     | prompt | string | Text description for generation or editing |
+         *     | prompt | string | Text description for generation or editing (omitted with `task: upscale`) |
          *
          *     ## Optional Parameters
          *     | Parameter | Type | Default | Description |
@@ -1807,8 +1808,14 @@ export type paths = {
          *     | model | string | `google/gemini-3-pro-image` | Image generation model |
          *     | image | string | - | Single reference image: raw base64, `data:image/...;base64,...`, or a Relay file link from `POST /v2/files`. If present, triggers image-to-image editing. Mutually exclusive with `images`. |
          *     | images | string[] | - | Reference images for multi-image editing: 1-14, or 1-3 on gemini-2.5-flash-image. Same encoding as `image`. Mutually exclusive with `image`. |
-         *     | aspect_ratio | string | `1:1` | Image aspect ratio: `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`; `1:4`, `4:1`, `1:8`, `8:1` on gemini-3.1-flash-image-preview and gemini-nano-banana-2.1 only. On gemini-nano-banana-2.1 an omitted value lets the model choose (echoed as null). |
-         *     | image_size | string | `1K` | Output resolution: `0.5K` (3.1-flash-preview only), `1K`, `2K`, or `4K`. Billed per resolution tier. |
+         *     | aspect_ratio | string | `1:1` | Image aspect ratio: `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`; `1:4`, `4:1`, `1:8`, `8:1` on gemini-3.1-flash-image-preview, gemini-nano-banana-2.1 and gemini-nano-banana-3 only. On the two Nano Banana models an omitted value lets the model choose (echoed as null). |
+         *     | image_size | string | `1K` | Output resolution: `0.5K` (3.1-flash-preview only), `1K`, `2K`, or `4K`. Billed per resolution tier. With `task: upscale`, `2K` or `4K`, sent explicitly. |
+         *     | thinking_level | string | - | Nano Banana 3 only: `minimal` or `medium` |
+         *     | background | string | - | Nano Banana 3 only: `auto`, `opaque` or `transparent` (a PNG with alpha) |
+         *     | mime_type | string | - | Nano Banana 3 only: `image/png` or `image/jpeg` (the model's default) |
+         *     | person_generation | string | - | Nano Banana 3 only: `allow_all`, `allow_adult` or `allow_none` |
+         *     | prominent_people | string | - | Nano Banana 3 only: `allow` or `block` |
+         *     | task | string | - | Nano Banana 3 only: `upscale` enlarges `image`/`images` to `image_size` (no prompt), billed per output image at that size. `svg_layering` is not available yet (422). |
          *
          *     ## Response
          *     ```json
@@ -1841,23 +1848,31 @@ export type paths = {
         put?: never;
         /**
          * Generate image (GPT Image 2)
-         * @description Generate (or edit) an image with GPT Image 2 or GPT Image 2.5.
+         * @description Generate (or edit) an image with GPT Image 2, 2.5 or 2.6.
          *
          *     | `model` | Billed |
          *     |---|---|
          *     | `openai/gpt-image-2` (default) | per image, at the requested `size` |
          *     | `openai/gpt-image-2.5-sunburst` | per token |
          *     | `openai/gpt-image-2.5-flare` | per token |
+         *     | `openai/gpt-image-2.6-sunburst` | per token |
+         *     | `openai/gpt-image-2.6-flare` | per token |
          *
-         *     One body serves all three. Text-to-image with `prompt` alone; image edit
+         *     One body serves all five. Text-to-image with `prompt` alone; image edit
          *     with a single `image` (plus optional `mask`); multi-image composition
          *     with a list of `image`s. Each image is base64, a data URI, or a Relay file
          *     link from `POST /v2/files`. `size` is limited to the priced
-         *     set — it fixes the rate on gpt-image-2, and on the 2.5 variants it asks for
-         *     a resolution while the bill follows the tokens the model reports. Async
-         *     recommended for large `n`.
+         *     set: it fixes the rate on gpt-image-2, and on the 2.5 and 2.6 variants it
+         *     asks for a resolution while the bill follows the tokens the model reports.
+         *     Async recommended for large `n`.
          *
-         *     All three return their images inline as base64 and hosted: `urls` carries
+         *     The 2.6 variants also take `markup` (an edit guided by marks drawn on a
+         *     transparent PNG, instead of a `mask`), `complexity`, `background`,
+         *     `moderation`, `safety_identifier`, and two more `output_format` values:
+         *     `webp`, and `gif` for an animated image (`frame_count`,
+         *     `frame_duration_ms`). Each of these is a 422 on the older models.
+         *
+         *     All of them return their images inline as base64 and hosted: `urls` carries
          *     a Relay link per image (1 hour, or the `store_output` lifetime).
          */
         post: operations["image_gpt_image_2_generate"];
@@ -2144,8 +2159,11 @@ export type paths = {
          *     to generate from the prompt alone.
          *
          *     **Available Models:**
-         *     - `ByteDance/doubao-seedream-5-0-pro-260628` (default) — flagship quality,
+         *     - `ByteDance/doubao-seedream-5-0-pro-260628` (default): flagship quality,
          *       up to 10 reference images, resolution tiers up to ~4.6MP
+         *     - `ByteDance/doubao-seedream-5-5-261028`: up to 10 reference images, the
+         *       `1K`, `1.5K` and `2K` presets or exact sizes up to ~4.6MP, and
+         *       transparent backgrounds
          *
          *     ## Required Parameters
          *     | Parameter | Type | Description |
@@ -2157,14 +2175,20 @@ export type paths = {
          *     |-----------|------|---------|-------------|
          *     | model | string | `ByteDance/doubao-seedream-5-0-pro-260628` | Image generation model |
          *     | images | string[] | - | 1-10 reference images, each an https URL or `data:image/...;base64,...` |
-         *     | size | string | `2048x2048` | `1K`, `2K`, or exact `<width>x<height>`; max ~4.6MP total area |
+         *     | size | string | `2048x2048` (5.0 Pro), `2K` (5.5) | `1K`, `2K` (and `1.5K` on 5.5), or exact `<width>x<height>`; max ~4.6MP total area; on 5.5 at least 921,600 pixels, aspect ratio 1:16 to 16:1 |
          *     | watermark | boolean | `false` | Add the upstream's AI-generated watermark |
          *     | output_format | string | `jpeg` | `png` or `jpeg` |
+         *     | background | string | - | Seedream 5.5 only: `auto`, `opaque` or `transparent` (needs `output_format: png`) |
+         *     | safety_identifier | string | - | Seedream 5.5 only: a stable end-user identifier (up to 64 characters) for abuse monitoring |
          *
          *     ## Billing
-         *     Per image, by resolution tier. An exact `size` at or below 1024x1024 in
-         *     total area bills at the `1K` rate; anything larger bills at `2K`. Rates are
-         *     published at `/v2/pricing`.
+         *     Per image, by resolution tier, on both models. On 5.0 Pro, `1K` and an
+         *     exact `size` at or below 1024x1024 in total area bill at the `1K` rate;
+         *     anything larger bills at `2K`. On 5.5, a `size` at or below 2,610,000
+         *     pixels in total area (`1K` and `1.5K` included) bills at the `1K` rate;
+         *     anything larger (`2K` included) bills at `2K`. A model whose row carries
+         *     `per_input_image` also bills that rate once per reference image sent in
+         *     `images`. Rates are published at `/v2/pricing`.
          *
          *     ## Response
          *     ```json
@@ -2618,6 +2642,11 @@ export type paths = {
          *     | `Qwen/Qwen3.5-397B-A17B-FP8` | Alibaba | Largest open model, supports `enable_thinking` |
          *     | `Qwen/Qwen3.5-35B-A3B-GPTQ-Int4` | Alibaba | Compact MoE (35B/3B active), supports `enable_thinking` |
          *     | `zai-org/glm-5.3` | Zhipu AI | Always-on deep reasoning; the thinking spends the same budget as the answer, so send `max_tokens` of at least 400. `reasoning_effort` takes `low`, `high` or `max` |
+         *     | `zai-org/glm-5.4` | Zhipu AI | Flagship reasoning model for coding and agent work. `reasoning_effort` takes `low`, `high` or `max` |
+         *     | `openai/gpt-6.3-astra` | OpenAI | Newest flagship, also on the Responses route; long-context pricing tier above 272K input tokens. Function tools on this route need `reasoning_effort: "none"` (the Responses route takes them at any effort); `temperature` only at its default |
+         *     | `Qwen/Qwen4-Max` | Alibaba | Flagship Qwen model; supports `enable_thinking`, and `reasoning_effort` takes `low`, `high` or `xhigh` |
+         *     | `MiniMax/MiniMax-M4` | MiniMax | Reasoning model for coding, agents and long tasks; thinking is always on, `reasoning_effort` takes `low`, `medium`, `high`, `xhigh` or `max` |
+         *     | `ByteDance/doubao-seed-2-1-pro-260915` | ByteDance | Reasoning model for coding and agents; `reasoning_effort` takes `minimal` (thinking off), `low`, `medium` or `high` |
          *
          *     ## Required Parameters
          *     | Parameter | Type | Description |
@@ -6935,6 +6964,11 @@ export type components = {
             per_image_resolution?: {
                 [key: string]: number;
             } | null;
+            /**
+             * Per Input Image
+             * @description Rate per input (reference) image sent, charged once per billed request on top of the per-image price. Absent: input images are free.
+             */
+            per_input_image?: number | null;
             /** Per Second Audio */
             per_second_audio?: number | null;
             /** Per Second Video */
@@ -8458,12 +8492,13 @@ export type components = {
          *     Supports text-to-image and image-to-image editing: if `image` (single) or
          *     `images` (bounded per model, MAX_REFERENCE_IMAGES) is provided, the model edits those
          *     reference images; otherwise it generates from the prompt. `image` and
-         *     `images` are mutually exclusive.
+         *     `images` are mutually exclusive. On Nano Banana 3, `task: upscale` enlarges
+         *     the reference image(s) and takes no prompt.
          */
         GeminiRequest: {
             /**
              * Aspect Ratio
-             * @description Image aspect ratio. `1:4`, `4:1`, `1:8` and `8:1` are gemini-3.1-flash-image-preview and gemini-nano-banana-2.1 only. On gemini-nano-banana-2.1 an omitted aspect_ratio lets the model choose (an edit follows its input) and the response echoes null.
+             * @description Image aspect ratio. `1:4`, `4:1`, `1:8` and `8:1` are gemini-3.1-flash-image-preview, gemini-nano-banana-2.1 and gemini-nano-banana-3 only. On the two Nano Banana models an omitted aspect_ratio lets the model choose (an edit follows its input) and the response echoes null.
              * @default 1:1
              */
             aspect_ratio?: ("1:1" | "2:3" | "3:2" | "3:4" | "4:3" | "4:5" | "5:4" | "9:16" | "16:9" | "21:9" | "1:4" | "4:1" | "1:8" | "8:1") | null;
@@ -8474,21 +8509,31 @@ export type components = {
              */
             async?: boolean | null;
             /**
+             * Background
+             * @description gemini-nano-banana-3 only. `transparent` gives a PNG with an alpha channel.
+             */
+            background?: ("auto" | "transparent" | "opaque") | null;
+            /**
              * Image
              * @description Optional reference image for image-to-image editing: base64, a data URI, or a Relay file link from `POST /v2/files` (`https://cdn.relaygpu.com/content/...`, up to 20 MB; the file must still be live when the task runs). If omitted, the request is treated as text-to-image. Mutually exclusive with `images`.
              */
             image?: string | null;
             /**
              * Image Size
-             * @description Output resolution: 0.5K (~512px, gemini-3.1-flash-image-preview only), 1K (~1024px), 2K (~2048px), or 4K (~4096px). Billed per resolution tier (see /v2/pricing).
+             * @description Output resolution: 0.5K (~512px, gemini-3.1-flash-image-preview only), 1K (~1024px), 2K (~2048px), or 4K (~4096px). Billed per resolution tier (see /v2/pricing). With `task: upscale` it is the size to enlarge to, `2K` or `4K`, and must be sent.
              * @default 1K
              */
             image_size?: ("0.5K" | "1K" | "2K" | "4K") | null;
             /**
              * Images
-             * @description Multiple reference images for image-to-image editing: up to 14 on gemini-3-pro-image, gemini-3.1-flash-image-preview and gemini-nano-banana-2.1, up to 3 on gemini-2.5-flash-image (more is a 422). Each item is base64, a data URI, or a Relay file link from `POST /v2/files` (`https://cdn.relaygpu.com/content/...`, up to 20 MB; the file must still be live when the task runs). Use instead of `image` — setting both is a 422.
+             * @description Multiple reference images for image-to-image editing: up to 14 on gemini-3-pro-image, gemini-3.1-flash-image-preview, gemini-nano-banana-2.1 and gemini-nano-banana-3, up to 3 on gemini-2.5-flash-image (more is a 422). Each item is base64, a data URI, or a Relay file link from `POST /v2/files` (`https://cdn.relaygpu.com/content/...`, up to 20 MB; the file must still be live when the task runs). Use instead of `image`; setting both is a 422.
              */
             images?: string[] | null;
+            /**
+             * Mime Type
+             * @description gemini-nano-banana-3 only. Output image format; the model's default is JPEG.
+             */
+            mime_type?: ("image/png" | "image/jpeg") | null;
             /**
              * Mode
              * @description Routing mode: 'auto' or 'direct' (Gemini is direct-only)
@@ -8497,23 +8542,43 @@ export type components = {
             mode?: ("auto" | "direct") | null;
             /**
              * Model
-             * @description Image generation model. Available: 'google/gemini-3-pro-image' (default), 'google/gemini-2.5-flash-image', 'google/gemini-3.1-flash-image-preview', 'google/gemini-nano-banana-2.1'.
+             * @description Image generation model. Available: 'google/gemini-3-pro-image' (default), 'google/gemini-2.5-flash-image', 'google/gemini-3.1-flash-image-preview', 'google/gemini-nano-banana-2.1', 'google/gemini-nano-banana-3'.
              * @default google/gemini-3-pro-image
              * @example google/gemini-3-pro-image
              */
             model?: string | null;
             /**
+             * Person Generation
+             * @description gemini-nano-banana-3 only. Whether people may appear in the image.
+             */
+            person_generation?: ("allow_all" | "allow_adult" | "allow_none") | null;
+            /**
+             * Prominent People
+             * @description gemini-nano-banana-3 only. Whether well-known people may be depicted.
+             */
+            prominent_people?: ("allow" | "block") | null;
+            /**
              * Prompt
-             * @description Text description for image generation or editing
+             * @description Text description for image generation or editing. Required, except with `task: upscale` on gemini-nano-banana-3, which takes none.
              * @example A serene mountain landscape at golden hour
              */
-            prompt: string;
+            prompt?: string | null;
             /**
              * Store Output
              * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
              * @default provider
              */
             store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Task
+             * @description gemini-nano-banana-3 only. `upscale` enlarges the reference image(s) in `image` or `images` to `image_size` `2K` or `4K`, with no prompt; it is billed per output image at that size, like a generation. `svg_layering` (a layered SVG) is not available yet and is a 422.
+             */
+            task?: ("svg_layering" | "upscale") | null;
+            /**
+             * Thinking Level
+             * @description gemini-nano-banana-3 only. How much the model reasons before drawing; it always reasons, `medium` by default.
+             */
+            thinking_level?: ("minimal" | "medium") | null;
             /**
              * Webhook Url
              * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
@@ -8527,7 +8592,7 @@ export type components = {
         GeminiResponse: {
             /**
              * Aspect Ratio
-             * @description Image aspect ratio; null when the model chose it (gemini-nano-banana-2.1 with aspect_ratio omitted)
+             * @description Image aspect ratio; null when the model chose it (gemini-nano-banana-2.1 or gemini-nano-banana-3 with aspect_ratio omitted)
              */
             aspect_ratio: string | null;
             /**
@@ -8581,8 +8646,9 @@ export type components = {
         };
         /**
          * GptImage2Request
-         * @description Request schema for the GPT Image 2 family: gpt-image-2 and the two
-         *     gpt-image-2.5 variants, which take a byte-identical body.
+         * @description Request schema for the GPT Image 2 family: gpt-image-2, the two
+         *     gpt-image-2.5 variants (a byte-identical body) and the two gpt-image-2.6
+         *     variants (the same body plus the fields marked "2.6 variants only").
          */
         GptImage2Request: {
             /**
@@ -8592,10 +8658,35 @@ export type components = {
              */
             async?: boolean | null;
             /**
+             * Background
+             * @description 2.6 variants only. `transparent` needs `output_format` `png` or `webp`.
+             */
+            background?: ("transparent" | "opaque" | "auto") | null;
+            /**
+             * Complexity
+             * @description 2.6 variants only. Scene complexity the model plans for (no fee of its own; the model's default is `high`).
+             */
+            complexity?: ("low" | "medium" | "high") | null;
+            /**
+             * Frame Count
+             * @description 2.6 variants, `output_format: gif` only. Frames in the animation (2-16; the model's default is 9).
+             */
+            frame_count?: number | null;
+            /**
+             * Frame Duration Ms
+             * @description 2.6 variants, `output_format: gif` only. How long each frame shows, in milliseconds (20-2000, a multiple of 10; the model's default is 200).
+             */
+            frame_duration_ms?: number | null;
+            /**
              * Image
              * @description Optional. Omit for text-to-image; a single PNG for edit; a list of PNGs for multi-image composition. Each PNG is base64, a data URI, or a Relay file link from `POST /v2/files` (`https://cdn.relaygpu.com/content/...`, up to 20 MB; the file must still be live when the task runs).
              */
             image?: string | string[] | null;
+            /**
+             * Markup
+             * @description 2.6 variants only, edits only (needs `image`; not with `mask`). A transparent PNG the size of the first image, with marks drawn on it showing what to change: base64, a data URI, or a Relay file link from `POST /v2/files` (`https://cdn.relaygpu.com/content/...`, up to 20 MB; the file must still be live when the task runs).
+             */
+            markup?: string | null;
             /**
              * Mask
              * @description Optional PNG mask (single-image edit mode only; same dimensions as image): base64, a data URI, or a Relay file link from `POST /v2/files` (`https://cdn.relaygpu.com/content/...`, up to 20 MB; the file must still be live when the task runs).
@@ -8609,11 +8700,16 @@ export type components = {
             mode?: ("auto" | "direct") | null;
             /**
              * Model
-             * @description Which model in the family generates the image. The 2.5 variants are billed per token rather than per image — see `GET /v2/pricing`.
+             * @description Which model in the family generates the image. The 2.5 and 2.6 variants are billed per token rather than per image; see `GET /v2/pricing`.
              * @default openai/gpt-image-2
              * @enum {string}
              */
-            model?: "openai/gpt-image-2" | "openai/gpt-image-2.5-sunburst" | "openai/gpt-image-2.5-flare";
+            model?: "openai/gpt-image-2" | "openai/gpt-image-2.5-sunburst" | "openai/gpt-image-2.5-flare" | "openai/gpt-image-2.6-sunburst" | "openai/gpt-image-2.6-flare";
+            /**
+             * Moderation
+             * @description 2.6 variants only. Content-moderation level: `low` (less restrictive) or `auto`.
+             */
+            moderation?: ("low" | "auto") | null;
             /**
              * N
              * @description Number of images to generate (1-10)
@@ -8628,10 +8724,10 @@ export type components = {
             output_compression?: number | null;
             /**
              * Output Format
-             * @description Output image format
+             * @description Output image format: `png` or `jpeg`; the 2.6 variants also take `webp` and `gif`. `gif` is an animated image whose frames are laid out on one sheet, and the sheet's longest edge can be at most 3840 px, so `size` and `frame_count` must fit together: `1024x768` with `frame_count: 4` is known to work. A combination that does not fit is a 400 from the provider.
              * @default png
              */
-            output_format?: ("png" | "jpeg") | null;
+            output_format?: ("png" | "jpeg" | "webp" | "gif") | null;
             /**
              * Prompt
              * @description Text prompt describing the desired image
@@ -8639,10 +8735,15 @@ export type components = {
             prompt: string;
             /**
              * Quality
-             * @description Generation quality (higher = slower): `low`, `medium`, `high`, `auto`; the 2.5 variants also take `xhigh` and `max`.
+             * @description Generation quality (higher = slower): `low`, `medium`, `high`, `auto`; the 2.5 and 2.6 variants also take `xhigh` and `max`.
              * @default high
              */
             quality?: ("low" | "medium" | "high" | "auto" | "xhigh" | "max") | null;
+            /**
+             * Safety Identifier
+             * @description 2.6 variants only. A stable identifier for your end user (up to 128 characters), used for abuse monitoring. Hash it rather than sending an email or a name.
+             */
+            safety_identifier?: string | null;
             /**
              * Size
              * @description Output image size (WxH). Limited to priced sizes for exact billing; both sides are multiples of 16 (the provider's rule).
@@ -8673,7 +8774,7 @@ export type components = {
             expires_at?: string | null;
             /**
              * Images
-             * @description List of generated images as base64 strings
+             * @description List of generated images as base64 strings, in the requested `output_format` (an animated GIF for `gif`)
              */
             images: string[];
             /**
@@ -8689,7 +8790,7 @@ export type components = {
             model?: string;
             /**
              * Size
-             * @description Image size (the 2.5 variants may report a size of their own choosing)
+             * @description Image size (the 2.5 and 2.6 variants may report a size of their own choosing)
              */
             size?: string | null;
             /**
@@ -13234,6 +13335,11 @@ export type components = {
                 [key: string]: number;
             } | null;
             /**
+             * Per Input Image
+             * @description Cost per input (reference) image sent in the request's `images`, charged once per billed request on top of the per-image price (Seedream 5.5). Absent: input images are free.
+             */
+            per_input_image?: number | null;
+            /**
              * Per Second Audio
              * @description Cost per second of audio (ASR)
              */
@@ -14204,6 +14310,11 @@ export type components = {
              */
             async?: boolean | null;
             /**
+             * Background
+             * @description Seedream 5.5 only. `transparent` gives a PNG with an alpha channel and needs `output_format: png`.
+             */
+            background?: ("auto" | "transparent" | "opaque") | null;
+            /**
              * Images
              * @description Optional reference images (1-10) for image-to-image and composition. Each item is an https URL or a data URI (data:image/png;base64,...). Omit for pure text-to-image.
              */
@@ -14216,7 +14327,7 @@ export type components = {
             mode?: ("auto" | "direct") | null;
             /**
              * Model
-             * @description Image generation model. Available: 'ByteDance/doubao-seedream-5-0-pro-260628' (default).
+             * @description Image generation model. Available: 'ByteDance/doubao-seedream-5-0-pro-260628' (default), 'ByteDance/doubao-seedream-5-5-261028'.
              * @default ByteDance/doubao-seedream-5-0-pro-260628
              * @example ByteDance/doubao-seedream-5-0-pro-260628
              */
@@ -14234,8 +14345,13 @@ export type components = {
              */
             prompt: string;
             /**
+             * Safety Identifier
+             * @description Seedream 5.5 only. A stable identifier for your end user (up to 64 characters), used for abuse monitoring. Hash it rather than sending an email or a name.
+             */
+            safety_identifier?: string | null;
+            /**
              * Size
-             * @description Output size: the preset `1K` (~1.0MP) or `2K` (~4.2MP), or exact pixels as `<width>x<height>` (e.g. `2048x2048`). Total area must not exceed 4,624,220 pixels (~4.6MP) — the published 4K tier is not available on the pro variant. **Billing**: an exact size at or below 1024x1024 in total area bills at the `1K` rate; anything larger bills at `2K`. See /v2/pricing.
+             * @description Output size: a preset or exact pixels as `<width>x<height>` (e.g. `2048x2048`). Presets: `1K` (~1.0MP) and `2K` (~4.2MP) on both models, `1.5K` (~2.4MP) on Seedream 5.5 only. Total area must not exceed 4,624,220 pixels (~4.6MP); the published 4K tier is not available. On Seedream 5.5 an exact size is also at least 921,600 pixels with an aspect ratio between 1:16 and 16:1. Default: `2048x2048` on 5.0 Pro, `2K` on 5.5. **Billing**: on 5.0 Pro, `1K` and an exact size at or below 1024x1024 in total area bill at the `1K` rate, anything larger at `2K`. On 5.5, a size at or below 2,610,000 pixels in total area (`1K`, `1.5K`) bills at the `1K` rate, anything larger (`2K` included) at `2K`. See /v2/pricing.
              * @default 2048x2048
              */
             size?: string;
