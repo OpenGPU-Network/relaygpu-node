@@ -2962,7 +2962,7 @@ export type paths = {
         };
         /**
          * Get Smith settings
-         * @description The account's switches: whether Smith asks before an image or a video model runs.
+         * @description The account's switches: whether Smith asks before an image or a video model runs, and whether it drafts first.
          */
         get: operations["smith_prefs_list"];
         put?: never;
@@ -13080,13 +13080,19 @@ export type components = {
              * @description The same for video models.
              */
             ask_before_video?: boolean | null;
+            /**
+             * Suggest Drafts
+             * @description Suggest drafts: on a job where the look is still open, Smith suggests a few options to choose from, once per session, and makes them if you say yes. Off, Smith never brings drafts up; ask for options in plain words and it still makes them. On until you turn it off.
+             */
+            suggest_drafts?: boolean | null;
         };
         /**
          * PrefsView
-         * @description The account's Smith switches (both off until set).
+         * @description The account's Smith switches (ask-before: off until set; suggest drafts: on until turned off).
          * @example {
          *       "ask_before_image": false,
-         *       "ask_before_video": true
+         *       "ask_before_video": true,
+         *       "suggest_drafts": true
          *     }
          */
         PrefsView: {
@@ -13100,6 +13106,11 @@ export type components = {
              * @description The same for video models.
              */
             ask_before_video: boolean;
+            /**
+             * Suggest Drafts
+             * @description Suggest drafts: on a job where the look is still open, Smith suggests a few options to choose from, once per session, and makes them if you say yes. Off, Smith never brings drafts up; ask for options in plain words and it still makes them. On until you turn it off.
+             */
+            suggest_drafts: boolean;
         };
         /**
          * PricingItem
@@ -15579,7 +15590,7 @@ export type components = {
             instances_allowed?: boolean;
             /**
              * Key Budget
-             * @description Absolute set of per-key budget. Null removes the cap. Custom-tier only.
+             * @description Absolute set of key budget. Null removes the cap. Custom-tier only.
              */
             key_budget?: number | null;
             /**
@@ -17327,25 +17338,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"] | components["schemas"]["StreamErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -17525,25 +17522,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -17724,25 +17707,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -17922,25 +17891,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -18120,25 +18075,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -18318,25 +18259,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -18516,25 +18443,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -18714,25 +18627,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -20535,7 +20434,7 @@ export interface operations {
              *
              *     `error.code`: `UPSTREAM_ERROR`
              */
-            502: {
+            500: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -20739,7 +20638,7 @@ export interface operations {
              *
              *     `error.code`: `UPSTREAM_ERROR`
              */
-            502: {
+            500: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -21075,7 +20974,7 @@ export interface operations {
              *
              *     `error.code`: `UPSTREAM_ERROR`
              */
-            502: {
+            500: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -21281,25 +21180,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -21480,25 +21365,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -21678,25 +21549,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -21876,25 +21733,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -22074,25 +21917,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -22272,25 +22101,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -22470,25 +22285,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -22669,25 +22470,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -22868,25 +22655,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -23067,25 +22840,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -23265,25 +23024,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -23463,25 +23208,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -23678,25 +23409,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -24308,25 +24025,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"] | components["schemas"]["StreamErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -24478,25 +24181,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -24653,25 +24342,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"] | components["schemas"]["StreamErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -26321,7 +25996,7 @@ export interface operations {
                          * Type
                          * @enum {string}
                          */
-                        type: "user_message" | "message" | "tool_started" | "task_progress" | "step_check" | "run_check" | "tool_finished" | "asset_ready" | "asset_saved" | "usage" | "upgrade_offer" | "low_credit_warning" | "error" | "status" | "message_withdrawn" | "heartbeat";
+                        type: "user_message" | "message" | "tool_started" | "task_progress" | "step_check" | "run_check" | "tool_finished" | "asset_ready" | "asset_saved" | "usage" | "upgrade_offer" | "low_credit_warning" | "error" | "status" | "message_withdrawn" | "stopping" | "heartbeat";
                     } & {
                         [key: string]: unknown;
                     };
@@ -27578,25 +27253,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -27777,25 +27438,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -27976,25 +27623,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -28175,25 +27808,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -28373,25 +27992,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -28571,25 +28176,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -28769,25 +28360,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -28967,25 +28544,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -29165,25 +28728,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -29363,25 +28912,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -29561,25 +29096,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -29759,25 +29280,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -29957,25 +29464,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -30155,25 +29648,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -30353,25 +29832,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -30551,25 +30016,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -30749,25 +30200,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -30947,25 +30384,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -31145,25 +30568,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -31343,25 +30752,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -31541,25 +30936,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -31739,25 +31120,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -31937,25 +31304,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -32135,25 +31488,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -32333,25 +31672,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -32531,25 +31856,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -32730,25 +32041,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -32929,25 +32226,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -33127,25 +32410,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -33326,25 +32595,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -33525,25 +32780,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -33723,25 +32964,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -33921,25 +33148,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -34120,25 +33333,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -34319,25 +33518,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -34518,25 +33703,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -34717,25 +33888,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -34915,25 +34072,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -35113,25 +34256,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -35311,25 +34440,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -35510,25 +34625,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -35708,25 +34809,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
@@ -35987,25 +35074,11 @@ export interface operations {
                 };
             };
             /**
-             * @description The failure could not be attributed to the provider or the request.
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
              *
-             *     `error.code`: `INTERNAL_ERROR`
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
              */
             500: {
-                headers: {
-                    "X-Request-ID": components["headers"]["X-Request-ID"];
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelayErrorResponse"];
-                };
-            };
-            /**
-             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema.
-             *
-             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`
-             */
-            502: {
                 headers: {
                     "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
