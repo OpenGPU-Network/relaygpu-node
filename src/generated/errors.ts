@@ -34,7 +34,7 @@ export class FileTypeUnsupportedError extends RelayAPIError {}
 export class IdempotencyInProgressError extends ConflictError {}
 /** `IDEMPOTENCY_KEY_REUSED` (HTTP 422). */
 export class IdempotencyKeyReusedError extends ValidationError {}
-/** `IMAGE_NO_OUTPUT` (HTTP 502). */
+/** `IMAGE_NO_OUTPUT` (HTTP 500). */
 export class ImageNoOutputError extends ProviderError {}
 /** `IMAGE_TEXT_RESPONSE` (HTTP 422). */
 export class ImageTextResponseError extends ValidationError {}
@@ -92,9 +92,9 @@ export class PromoCodeExhaustedError extends GoneError {}
 export class PromoCodeExpiredError extends GoneError {}
 /** `PROMO_CODE_INVALID` (HTTP 404). */
 export class PromoCodeInvalidError extends NotFoundError {}
-/** `PROVIDER_SCHEMA_MISMATCH` (HTTP 502). */
+/** `PROVIDER_SCHEMA_MISMATCH` (HTTP 500). */
 export class ProviderSchemaMismatchError extends ProviderError {}
-/** `PROVIDER_UNAVAILABLE` (HTTP 502). */
+/** `PROVIDER_UNAVAILABLE` (HTTP 500). */
 export class ProviderUnavailableError extends ProviderError {}
 /** `RATE_LIMITED` (HTTP 429). */
 export class RateLimitedError extends RateLimitError {}
@@ -166,7 +166,7 @@ export class TaskNotFoundError extends NotFoundError {}
 export class TierFeatureUnavailableError extends PermissionDeniedError {}
 /** `TOPUP_NOT_FOUND` (HTTP 404). */
 export class TopupNotFoundError extends NotFoundError {}
-/** `UPSTREAM_ERROR` (HTTP 502). */
+/** `UPSTREAM_ERROR` (HTTP 500). */
 export class UpstreamError extends ProviderError {}
 /** `UPSTREAM_INVALID_REQUEST` (HTTP 400). */
 export class UpstreamInvalidRequestError extends InvalidRequestError {}

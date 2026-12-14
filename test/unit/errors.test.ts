@@ -4,14 +4,21 @@ import {
   CapacityError,
   ERROR_CODE_CLASSES,
   IdempotencyKeyReusedError,
+  ImageNoOutputError,
+  InternalError,
   InvalidRequestError,
   KeyBudgetExhaustedError,
   KeyLimitReachedError,
   ModelNotFoundError,
   PermissionDeniedError,
+  ProviderError,
+  ProviderSchemaMismatchError,
+  ProviderUnavailableError,
   RateLimitError,
   RelayAPIError,
+  RelayInternalError,
   ScopeDeniedError,
+  UpstreamError,
   UpstreamTimeoutError,
   ValidationError,
   errorFromResponse,
@@ -52,6 +59,34 @@ describe("errorFromResponse", () => {
     expect(e.constructor).toBe(InvalidRequestError);
     expect(e.code).toBe("VALIDATION_ERROR");
     expect(errorFromResponse(422, envelope("VALIDATION_ERROR"), h()).constructor).toBe(ValidationError);
+  });
+
+  it("provider codes at 500 throw their ProviderError subclass", () => {
+    const cases = [
+      ["UPSTREAM_ERROR", UpstreamError],
+      ["PROVIDER_UNAVAILABLE", ProviderUnavailableError],
+      ["PROVIDER_SCHEMA_MISMATCH", ProviderSchemaMismatchError],
+      ["IMAGE_NO_OUTPUT", ImageNoOutputError],
+    ] as const;
+    for (const [code, Cls] of cases) {
+      const e = errorFromResponse(500, envelope(code), h());
+      expect(e.constructor, code).toBe(Cls);
+      expect(e, code).toBeInstanceOf(ProviderError);
+      expect(e, code).not.toBeInstanceOf(RelayInternalError);
+      expect(e).toMatchObject({ status: 500, code });
+    }
+  });
+
+  it("500 with INTERNAL_ERROR or no code stays RelayInternalError; a bare 502 is ProviderError", () => {
+    const internal = errorFromResponse(500, envelope("INTERNAL_ERROR"), h());
+    expect(internal.constructor).toBe(InternalError); // the code's own class, a RelayInternalError
+    expect(internal).toBeInstanceOf(RelayInternalError);
+    expect(internal).not.toBeInstanceOf(ProviderError);
+    expect(errorFromResponse(500, envelope(null), h()).constructor).toBe(RelayInternalError);
+    expect(errorFromResponse(500, null, h()).constructor).toBe(RelayInternalError);
+    expect(errorFromResponse(502, envelope(null), h()).constructor).toBe(ProviderError);
+    expect(errorFromResponse(502, "<html>bad gateway</html>", h()).constructor).toBe(ProviderError);
+    expect(errorFromResponse(502, envelope("UPSTREAM_ERROR"), h()).constructor).toBe(UpstreamError);
   });
 
   it("unmapped status → RelayAPIError; 413 keeps FILE_TOO_LARGE", () => {
@@ -104,6 +139,14 @@ describe("parseRetryAfter", () => {
 describe("generated code table", () => {
   it("every catalog code has an HTTP status in src/error-statuses.json", () => {
     const statuses = JSON.parse(readFileSync(new URL("../../src/error-statuses.json", import.meta.url), "utf8"));
-    for (const code of Object.keys(ERROR_CODE_CLASSES)) expect(statuses[code], code).toBeTypeOf("number");
+    for (const code of Object.keys(ERROR_CODE_CLASSES)) expect(statuses[code]?.status ?? statuses[code], code).toBeTypeOf("number");
+  });
+
+  it("provider codes are documented at 500 and keep the ProviderError family", () => {
+    const statuses = JSON.parse(readFileSync(new URL("../../src/error-statuses.json", import.meta.url), "utf8"));
+    for (const code of ["UPSTREAM_ERROR", "PROVIDER_UNAVAILABLE", "PROVIDER_SCHEMA_MISMATCH", "IMAGE_NO_OUTPUT"] as const) {
+      expect(statuses[code], code).toEqual({ status: 500, base: 502 });
+      expect(ERROR_CODE_CLASSES[code].prototype, code).toBeInstanceOf(ProviderError);
+    }
   });
 });
