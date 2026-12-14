@@ -10659,7 +10659,7 @@ export type components = {
             base_video_keep_audio?: boolean | null;
             /**
              * Base Video Url
-             * @description Video to edit (MP4/MOV, 3-15.5 s, 720-2160 px, 24-60 fps). The output is as long as the input video and is billed by that length; duration is ignored.
+             * @description Video to edit (MP4/MOV, 3-15.5 s, 700-4553 px, 24-60 fps). The output is as long as the input video and is billed by that length; duration is ignored.
              */
             base_video_url?: string | null;
             /**
