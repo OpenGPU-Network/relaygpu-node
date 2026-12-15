@@ -83,6 +83,8 @@ export interface ModelOperations {
     "ByteDance/doubao-seedance-2-0-mini-260615-V2V": "video_doubao_seedance_2_0_mini_v2v_generate";
     "ByteDance/doubao-seedance-2-5-260628": "video_doubao_seedance_2_5_generate";
     "ByteDance/doubao-seedance-2-5-260628-V2V": "video_doubao_seedance_2_5_v2v_generate";
+    "ByteDance/doubao-seedance-2-5-flash-261115": "video_doubao_seedance_2_5_flash_generate";
+    "ByteDance/doubao-seedance-2-5-flash-261115-V2V": "video_doubao_seedance_2_5_flash_v2v_generate";
     "HappyHorse/HappyHorse-1.0-I2V": "video_happyhorse_1_0_i2v";
     "HappyHorse/HappyHorse-1.0-R2V": "video_happyhorse_1_0_r2v";
     "HappyHorse/HappyHorse-1.0-T2V": "video_happyhorse_1_0_t2v";
@@ -96,8 +98,11 @@ export interface ModelOperations {
     "KlingTeam/v3-T2V": "video_kling_3_t2v";
     "KlingTeam/v4": "video_kling_4_generate";
     "KlingTeam/v4-V2V": "video_kling_4_v2v_generate";
+    "KlingTeam/v4-flash": "video_kling_4_flash_generate";
+    "KlingTeam/v4-flash-V2V": "video_kling_4_flash_v2v_generate";
     "MiniMax/MiniMax-H3": "video_minimax_h3_generate";
     "MiniMax/MiniMax-H3-V2V": "video_minimax_h3_v2v_generate";
+    "Vidu/lip-sync": "video_vidu_lip_sync_generate";
     "Wan-AI/Wan2.5-I2V": "video_wan_25_i2v";
     "Wan-AI/Wan2.5-T2V": "video_wan_25_t2v";
     "Wan-AI/Wan2.6-T2V": "video_wan_26_t2v";
