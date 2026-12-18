@@ -3973,8 +3973,9 @@ export type paths = {
          *
          *     **Model:** HappyHorse/HappyHorse-1.1-I2V
          *
-         *     Same request shape as 1.0 I2V — ``first_frame_url`` (required) plus an
-         *     optional guiding ``prompt``; the input image defines the aspect ratio.
+         *     Same request shape as 1.0 I2V, plus a 480P tier: ``first_frame_url``
+         *     (required) and an optional guiding ``prompt``; the input image defines
+         *     the aspect ratio.
          *     Output includes integrated audio. Async by default — generation can take
          *     several minutes.
          */
@@ -7461,6 +7462,226 @@ export type components = {
             [key: string]: unknown;
         };
         /**
+         * DoubaoSeedance20FilterOffRequest
+         * @description The Seedance 2.0 Filter-Off body: resolution tops out at 1080p.
+         */
+        DoubaoSeedance20FilterOffRequest: {
+            /**
+             * Async
+             * @description Return task_id immediately, poll /v2/tasks/{task_id} for result. Recommended for video (long runtime).
+             * @default true
+             */
+            async?: boolean | null;
+            /**
+             * Camera Fixed
+             * @deprecated
+             * @description Deprecated: ignored; Seedance 2.x has no camera lock. `true` is a 422.
+             */
+            camera_fixed?: boolean | null;
+            /**
+             * Duration
+             * @description Video duration in seconds (4–15).
+             * @default 5
+             */
+            duration?: number | null;
+            /**
+             * Execution Expires After
+             * @description Provider-side deadline for the generation job, in seconds (≥3600). Not the retention of the result on Relay: task results expire 1 hour after the task finishes.
+             */
+            execution_expires_after?: number | null;
+            /**
+             * First Frame Url
+             * @description URL or base64 data URI of the first frame image.
+             */
+            first_frame_url?: string | null;
+            /**
+             * Generate Audio
+             * @description Include synchronized audio.
+             * @default false
+             */
+            generate_audio?: boolean | null;
+            /**
+             * Last Frame Url
+             * @description URL or base64 data URI of the last frame image (requires first_frame_url).
+             */
+            last_frame_url?: string | null;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (video is direct-only).
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Prompt
+             * @description Text description (≤500 chars recommended).
+             */
+            prompt?: string | null;
+            /**
+             * Ratio
+             * @description Aspect ratio.
+             * @default adaptive
+             */
+            ratio?: ("16:9" | "4:3" | "1:1" | "3:4" | "9:16" | "21:9" | "adaptive") | null;
+            /**
+             * Reference Audio Url
+             * @description URL of a reference audio (role=reference_audio).
+             */
+            reference_audio_url?: string | null;
+            /**
+             * Reference Image Url
+             * @description URL or base64 data URI of a reference image (role=reference_image).
+             */
+            reference_image_url?: string | null;
+            /**
+             * Reference Image Urls
+             * @description Reference image URL/base64 list (1–9 images, role=reference_image); use instead of reference_image_url.
+             */
+            reference_image_urls?: string[] | null;
+            /**
+             * Reference Video Url
+             * @description URL of a reference video (role=reference_video).
+             */
+            reference_video_url?: string | null;
+            /**
+             * Resolution
+             * @description Video resolution: 480p, 720p or 1080p. This model has no 4k.
+             * @default 720p
+             */
+            resolution?: ("480p" | "720p" | "1080p") | null;
+            /**
+             * Seed
+             * @description Random seed for deterministic output.
+             */
+            seed?: number | null;
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Watermark
+             * @description Include watermark.
+             * @default false
+             */
+            watermark?: boolean | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
+         * DoubaoSeedance20FilterOffV2VRequest
+         * @description The Seedance 2.0 Filter-Off video-to-video body: resolution tops out at 1080p.
+         */
+        DoubaoSeedance20FilterOffV2VRequest: {
+            /**
+             * Async
+             * @description Return task_id immediately, poll /v2/tasks/{task_id} for result. Recommended for video (long runtime).
+             * @default true
+             */
+            async?: boolean | null;
+            /**
+             * Camera Fixed
+             * @deprecated
+             * @description Deprecated: ignored; Seedance 2.x has no camera lock. `true` is a 422.
+             */
+            camera_fixed?: boolean | null;
+            /**
+             * Duration
+             * @description Video duration in seconds (4–15).
+             * @default 5
+             */
+            duration?: number | null;
+            /**
+             * Execution Expires After
+             * @description Provider-side deadline for the generation job, in seconds (≥3600). Not the retention of the result on Relay: task results expire 1 hour after the task finishes.
+             */
+            execution_expires_after?: number | null;
+            /**
+             * First Frame Url
+             * @description URL or base64 data URI of the first frame image.
+             */
+            first_frame_url?: string | null;
+            /**
+             * Generate Audio
+             * @description Include synchronized audio.
+             * @default false
+             */
+            generate_audio?: boolean | null;
+            /**
+             * Last Frame Url
+             * @description URL or base64 data URI of the last frame image (requires first_frame_url).
+             */
+            last_frame_url?: string | null;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (video is direct-only).
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Prompt
+             * @description Text description (≤500 chars recommended).
+             */
+            prompt?: string | null;
+            /**
+             * Ratio
+             * @description Aspect ratio.
+             * @default adaptive
+             */
+            ratio?: ("16:9" | "4:3" | "1:1" | "3:4" | "9:16" | "21:9" | "adaptive") | null;
+            /**
+             * Reference Audio Url
+             * @description URL of a reference audio (role=reference_audio).
+             */
+            reference_audio_url?: string | null;
+            /**
+             * Reference Image Url
+             * @description URL or base64 data URI of a reference image (role=reference_image).
+             */
+            reference_image_url?: string | null;
+            /**
+             * Reference Image Urls
+             * @description Reference image URL/base64 list (1–9 images, role=reference_image); use instead of reference_image_url.
+             */
+            reference_image_urls?: string[] | null;
+            /**
+             * Reference Video Url
+             * @description URL of the reference video to restyle/edit (required).
+             */
+            reference_video_url: string;
+            /**
+             * Resolution
+             * @description Video resolution: 480p, 720p or 1080p. This model has no 4k.
+             * @default 720p
+             */
+            resolution?: ("480p" | "720p" | "1080p") | null;
+            /**
+             * Seed
+             * @description Random seed for deterministic output.
+             */
+            seed?: number | null;
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Watermark
+             * @description Include watermark.
+             * @default false
+             */
+            watermark?: boolean | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
          * DoubaoSeedance20Request
          * @description Request schema for Doubao Seedance 2.0 video generation.
          *
@@ -7547,10 +7768,10 @@ export type components = {
             reference_video_url?: string | null;
             /**
              * Resolution
-             * @description Video resolution.
+             * @description Video resolution: 480p, 720p, 1080p or 4k.
              * @default 720p
              */
-            resolution?: ("480p" | "720p" | "1080p") | null;
+            resolution?: ("480p" | "720p" | "1080p" | "4k") | null;
             /**
              * Seed
              * @description Random seed for deterministic output.
@@ -7944,7 +8165,7 @@ export type components = {
             reference_video_urls?: string[] | null;
             /**
              * Resolution
-             * @description Video resolution: 480p or 720p. Seedance 2.5 has no 1080p.
+             * @description Video resolution: 480p or 720p. Seedance 2.5 Flash has no 1080p or 4k.
              * @default 720p
              */
             resolution?: ("480p" | "720p") | null;
@@ -7979,7 +8200,7 @@ export type components = {
          *     (``reference_image_url(s)``) and audio (``reference_audio_url``, or up to 5
          *     in ``reference_audio_urls``); a first or last frame is refused with 422.
          *     ``duration`` is **required**: ``-1`` to follow the input video's length,
-         *     or 4-15 seconds; an ``edit`` task takes ``-1`` only. ``ratio`` is optional
+         *     or 4-30 seconds; an ``edit`` task takes ``-1`` only. ``ratio`` is optional
          *     with any task type (the provider's default is adaptive).
          */
         DoubaoSeedance25FlashV2VRequest: {
@@ -7997,7 +8218,7 @@ export type components = {
             camera_fixed?: boolean | null;
             /**
              * Duration
-             * @description -1 if the output should follow the input video (Seedance requires this for editing-style prompts), or 4–15 seconds.
+             * @description -1 if the output should follow the input video (Seedance requires this for editing-style prompts), or 4-30 seconds.
              */
             duration: number;
             /**
@@ -8064,7 +8285,7 @@ export type components = {
             reference_video_urls?: string[] | null;
             /**
              * Resolution
-             * @description Video resolution: 480p or 720p. Seedance 2.5 has no 1080p.
+             * @description Video resolution: 480p or 720p. Seedance 2.5 Flash has no 1080p or 4k.
              * @default 720p
              */
             resolution?: ("480p" | "720p") | null;
@@ -8095,8 +8316,8 @@ export type components = {
          * DoubaoSeedance25Request
          * @description Request schema for the base (non-V2V) Doubao Seedance 2.5 route.
          *
-         *     Identical to 2.0 except that a reference video is refused, resolution stops
-         *     at 720p and a first frame takes ``ratio`` adaptive only. 2.5 splits
+         *     Identical to 2.0 except that a reference video is refused and a first
+         *     frame takes ``ratio`` adaptive only. 2.5 splits
          *     reference-video work onto its own SKU and rejects the shape upstream
          *     ("reference_video_url is V2V input — use the -V2V model"), so accepting it
          *     here only buys the caller a queued task that fails a moment later, billed
@@ -8197,10 +8418,10 @@ export type components = {
             reference_video_urls?: string[] | null;
             /**
              * Resolution
-             * @description Video resolution: 480p or 720p. Seedance 2.5 has no 1080p.
+             * @description Video resolution: 480p, 720p, 1080p or 4k.
              * @default 720p
              */
-            resolution?: ("480p" | "720p") | null;
+            resolution?: ("480p" | "720p" | "1080p" | "4k") | null;
             /**
              * Seed
              * @description Random seed for deterministic output.
@@ -8233,7 +8454,7 @@ export type components = {
          *     the input video, so ``ratio`` is taken only with
          *     ``omni_reference_task_type`` ``reference`` (otherwise a value is refused
          *     with 422). ``duration`` is **required**: ``-1`` to follow the input
-         *     video's length, or 4-15 seconds; an ``edit`` task takes ``-1`` only.
+         *     video's length, or 4-30 seconds; an ``edit`` task takes ``-1`` only.
          *     Without a task type Seedance decides whether a prompt is an edit, and the
          *     choice you send is passed through unchanged.
          */
@@ -8252,7 +8473,7 @@ export type components = {
             camera_fixed?: boolean | null;
             /**
              * Duration
-             * @description -1 if the output should follow the input video (Seedance requires this for editing-style prompts), or 4–15 seconds.
+             * @description -1 if the output should follow the input video (Seedance requires this for editing-style prompts), or 4-30 seconds.
              */
             duration: number;
             /**
@@ -8329,10 +8550,10 @@ export type components = {
             reference_video_urls?: string[] | null;
             /**
              * Resolution
-             * @description Video resolution: 480p or 720p. Seedance 2.5 has no 1080p.
+             * @description Video resolution: 480p, 720p, 1080p or 4k.
              * @default 720p
              */
-            resolution?: ("480p" | "720p") | null;
+            resolution?: ("480p" | "720p" | "1080p" | "4k") | null;
             /**
              * Seed
              * @description Random seed for deterministic output.
@@ -8443,10 +8664,10 @@ export type components = {
             reference_video_url: string;
             /**
              * Resolution
-             * @description Video resolution.
+             * @description Video resolution: 480p, 720p, 1080p or 4k.
              * @default 720p
              */
-            resolution?: ("480p" | "720p" | "1080p") | null;
+            resolution?: ("480p" | "720p" | "1080p" | "4k") | null;
             /**
              * Seed
              * @description Random seed for deterministic output.
@@ -9504,6 +9725,68 @@ export type components = {
             model: string;
         };
         /**
+         * HappyHorse11I2VRequest
+         * @description Request schema for HappyHorse 1.1 image-to-video generation.
+         */
+        HappyHorse11I2VRequest: {
+            /**
+             * Async
+             * @description Async mode (DEFAULT true for video — long runtime). Returns task_id immediately; poll /v2/tasks/{task_id}. Set false to block for the result.
+             * @default true
+             */
+            async?: boolean | null;
+            /**
+             * Duration
+             * @description Video duration in seconds (3–15).
+             * @default 5
+             */
+            duration?: number | null;
+            /**
+             * First Frame Url
+             * @description URL of the first frame image.
+             */
+            first_frame_url: string;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (video is direct-only).
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Prompt
+             * @description Optional text prompt to guide the video generation.
+             */
+            prompt?: string | null;
+            /**
+             * Resolution
+             * @description Video resolution tier: 480P, 720P or 1080P.
+             * @default 1080P
+             */
+            resolution?: ("480P" | "720P" | "1080P") | null;
+            /**
+             * Seed
+             * @description Random seed for reproducibility.
+             */
+            seed?: number | null;
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Watermark
+             * @description Add a watermark to the output.
+             * @default true
+             */
+            watermark?: boolean | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
          * HappyHorse11T2VRequest
          * @description Request schema for HappyHorse 1.1 text-to-video generation.
          */
@@ -9539,10 +9822,10 @@ export type components = {
             ratio?: ("16:9" | "9:16" | "1:1" | "4:3" | "3:4" | "4:5" | "5:4" | "9:21" | "21:9") | null;
             /**
              * Resolution
-             * @description Video resolution tier.
+             * @description Video resolution tier: 480P, 720P or 1080P.
              * @default 1080P
              */
-            resolution?: ("720P" | "1080P") | null;
+            resolution?: ("480P" | "720P" | "1080P") | null;
             /**
              * Seed
              * @description Random seed for reproducibility.
@@ -10975,10 +11258,10 @@ export type components = {
             prompt?: string | null;
             /**
              * Quality Mode
-             * @description Generation quality: 'std' (720P) or 'pro' (1080P).
+             * @description Generation quality: 'std' (720P), 'pro' (1080P) or '4k' (4K). Priced per tier, see /v2/pricing.
              * @default std
              */
-            quality_mode?: ("std" | "pro") | null;
+            quality_mode?: ("std" | "pro" | "4k") | null;
             /**
              * Shot Type
              * @deprecated
@@ -11106,10 +11389,10 @@ export type components = {
             prompt?: string | null;
             /**
              * Quality Mode
-             * @description Generation quality: 'std' (standard) or 'pro' (high quality). Priced per tier — see /v2/pricing.
+             * @description Generation quality: 'std' (standard), 'pro' (high quality) or '4k' (4K). Priced per tier, see /v2/pricing.
              * @default std
              */
-            quality_mode?: ("std" | "pro") | null;
+            quality_mode?: ("std" | "pro" | "4k") | null;
             /**
              * Store Output
              * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
@@ -11246,10 +11529,10 @@ export type components = {
             prompt?: string | null;
             /**
              * Quality Mode
-             * @description Generation quality: 'std' (720p) or 'pro' (1080p). Priced per tier — see /v2/pricing.
+             * @description Generation quality: 'std' (720p), 'pro' (1080p) or '4k' (4K). Priced per tier, see /v2/pricing.
              * @default pro
              */
-            quality_mode?: ("std" | "pro") | null;
+            quality_mode?: ("std" | "pro" | "4k") | null;
             /**
              * Reference Image Urls
              * @description Reference images (URLs or base64 data URIs), referred to in the prompt as <<<image_1>>>, <<<image_2>>> ... At most 7 images in total, frames included.
@@ -11414,10 +11697,10 @@ export type components = {
             prompt?: string | null;
             /**
              * Quality Mode
-             * @description Generation quality: 'std' (720P) or 'pro' (1080P).
+             * @description Generation quality: 'std' (720P), 'pro' (1080P) or '4k' (4K). Priced per tier, see /v2/pricing.
              * @default std
              */
-            quality_mode?: ("std" | "pro") | null;
+            quality_mode?: ("std" | "pro" | "4k") | null;
             /**
              * Shot Type
              * @deprecated
@@ -29046,7 +29329,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DoubaoSeedanceV2VRequest"];
+                "application/json": components["schemas"]["DoubaoSeedance20FilterOffV2VRequest"];
             };
         };
         responses: {
@@ -29230,7 +29513,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DoubaoSeedance20Request"];
+                "application/json": components["schemas"]["DoubaoSeedance20FilterOffRequest"];
             };
         };
         responses: {
@@ -31622,7 +31905,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HappyHorseI2VRequest"];
+                "application/json": components["schemas"]["HappyHorse11I2VRequest"];
             };
         };
         responses: {
