@@ -3788,7 +3788,7 @@ export type paths = {
         /**
          * Generate video (Doubao Seedance 2.5 Flash)
          * @description Generate a video using ByteDance Doubao Seedance 2.5 Flash, the faster,
-         *     lower-priced Seedance 2.5 (480p or 720p, 4-15 s).
+         *     lower-priced Seedance 2.5 (480p or 720p, 4-30 s).
          *
          *     **Model:** ByteDance/doubao-seedance-2-5-flash-261115
          *
@@ -3843,8 +3843,8 @@ export type paths = {
         put?: never;
         /**
          * Generate video (Doubao Seedance 2.5)
-         * @description Generate a video using ByteDance Doubao Seedance 2.5 — the current
-         *     top-quality Seedance generation.
+         * @description Generate a video using ByteDance Doubao Seedance 2.5, the current
+         *     top-quality Seedance generation (4-30 s).
          *
          *     **Model:** ByteDance/doubao-seedance-2-5-260628
          *
@@ -8086,7 +8086,7 @@ export type components = {
             camera_fixed?: boolean | null;
             /**
              * Duration
-             * @description Video duration in seconds (4–15).
+             * @description Video duration in seconds (4-30).
              * @default 5
              */
             duration?: number | null;
@@ -8316,8 +8316,8 @@ export type components = {
          * DoubaoSeedance25Request
          * @description Request schema for the base (non-V2V) Doubao Seedance 2.5 route.
          *
-         *     Identical to 2.0 except that a reference video is refused and a first
-         *     frame takes ``ratio`` adaptive only. 2.5 splits
+         *     Identical to 2.0 except that ``duration`` runs 4-30 seconds, a reference
+         *     video is refused and a first frame takes ``ratio`` adaptive only. 2.5 splits
          *     reference-video work onto its own SKU and rejects the shape upstream
          *     ("reference_video_url is V2V input — use the -V2V model"), so accepting it
          *     here only buys the caller a queued task that fails a moment later, billed
@@ -8339,7 +8339,7 @@ export type components = {
             camera_fixed?: boolean | null;
             /**
              * Duration
-             * @description Video duration in seconds (4–15).
+             * @description Video duration in seconds (4-30).
              * @default 5
              */
             duration?: number | null;
