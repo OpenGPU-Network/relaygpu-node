@@ -498,6 +498,8 @@ console.log(est.usd, est.basis);
 
 `estimateCost` computes from the public `/v2/pricing` rows. It is an **estimate, not an invoice**: you are
 billed from provider-reported usage, and custom-tier prices are not in the public list.
+A row that carries `per_input_image` adds that rate once per request for each input image you pass as
+`input_images` (reference, source or frame images).
 
 ## Runtimes
 

@@ -24,8 +24,10 @@ export interface UsageInput {
   cache_write_1h_input_tokens?: number;
   // per_image
   image_count?: number;
-  /** Resolution key of a resolution-priced row (`1K`, `2K`, `4K`, `1024x1024`, …). */
+  /** Resolution key of a resolution-priced row (`1K`, `2K`, `4K`, `1024x1024`, …, or a composite `resolution|quality` key such as `2K|medium`). */
   resolution_tier?: string;
+  /** Input images the request sends (reference, source or frame images), priced by a row's `per_input_image` once per request. */
+  input_images?: number;
   // per_second_video / per_second_audio
   duration_seconds?: number;
   /** Video: `std` | `pro` (Kling). */
@@ -117,16 +119,27 @@ function tokens(row: PricingRow, u: UsageInput, allowContextTier = true): { usd:
   return { usd, basis: `per_token${long ? " (long context)" : ""}: ${parts.join(" + ")}` };
 }
 
+/** Adds `input_images × per_input_image` once per request, only when the call produced output (as the server bills it). */
+function withInputImages(part: { usd: number; basis: string }, row: PricingRow, u: UsageInput, produced: boolean): { usd: number; basis: string } {
+  const rate = row.per_input_image;
+  const n = u.input_images ?? 0;
+  if (!rate || !n || !produced) return part;
+  return { usd: part.usd + n * rate, basis: `${part.basis} + per_input_image: ${n} × ${money(rate)}` };
+}
+
 function images(row: PricingRow, u: UsageInput): { usd: number; basis: string } {
   const count = u.image_count ?? 1;
   const res = row.per_image_resolution as Record<string, unknown> | null | undefined;
+  let part: { usd: number; basis: string };
   if (res && Object.keys(res).length) {
     const t = tierRate(res, [u.resolution_tier]);
     if (!t) throw new RelayError({ message: `estimateCost: no usable per_image_resolution rate for ${row.model}` });
-    return { usd: count * t.rate, basis: `per_image: ${count} × ${money(t.rate)} (${t.key})` };
+    part = { usd: count * t.rate, basis: `per_image: ${count} × ${money(t.rate)} (${t.key})` };
+  } else {
+    const rate = row.per_image ?? 0;
+    part = { usd: count * rate, basis: `per_image: ${count} × ${money(rate)}` };
   }
-  const rate = row.per_image ?? 0;
-  return { usd: count * rate, basis: `per_image: ${count} × ${money(rate)}` };
+  return withInputImages(part, row, u, count > 0);
 }
 
 /** `resolution|quality|sound`, `quality|sound`, `quality|ref`, `resolution` — the server's candidate chain. */
@@ -169,7 +182,7 @@ function base(row: PricingRow, u: UsageInput): { usd: number; basis: string } {
       const s = u.duration_seconds ?? 0;
       const t = tierRate(row.per_second_video as Record<string, unknown> | null, videoCandidates(u));
       if (!t) throw new RelayError({ message: `estimateCost: no usable per_second_video rate for ${row.model}` });
-      return { usd: s * t.rate, basis: `per_second_video: ${s} s × ${money(t.rate)} (${t.key})` };
+      return withInputImages({ usd: s * t.rate, basis: `per_second_video: ${s} s × ${money(t.rate)} (${t.key})` }, row, u, s > 0);
     }
     case "per_media_token": {
       const i = u.media_input_tokens ?? 0;
