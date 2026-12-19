@@ -46,6 +46,26 @@ describe("estimateCost (F8)", () => {
     expect((await est("Wan-AI/Wan2.5-T2V", { duration_seconds: 10, resolution_tier: "1080p" })).usd).toBeCloseTo(1, 8);
   });
 
+  it("per_input_image: input_images × the rate once per request, on image and per-second video rows, only with output", async () => {
+    const pricing = {
+      pricing: [
+        { mode: "direct", model: "image.x-ai/grok-imagine-image-2.0", billing_type: "per_image", per_image_resolution: { "1K|low": 0.02, "2K|medium": 0.07, default: 0.07 }, per_input_image: 0.002 },
+        { mode: "direct", model: "video.x-ai/grok-imagine-video-1.5", billing_type: "per_second_video", per_second_video: { "720p": 0.05 }, per_input_image: 0.002 },
+        { mode: "direct", model: "image.a/no-rate", billing_type: "per_image", per_image: 0.04 },
+      ],
+      total_count: 3,
+    };
+    const run = async (model: string, usage: Parameters<ReturnType<typeof relayWith>["estimateCost"]>[1]) =>
+      relayWith(mockFetch(json(200, pricing)).fetch).estimateCost(model, usage);
+    const g = await run("x-ai/grok-imagine-image-2.0", { image_count: 2, resolution_tier: "2K|medium", input_images: 3 });
+    expect(g.usd).toBeCloseTo(2 * 0.07 + 3 * 0.002, 8);
+    expect(g.basis).toBe("per_image: 2 × $0.07 (2K|medium) + per_input_image: 3 × $0.002");
+    const v = await run("x-ai/grok-imagine-video-1.5", { duration_seconds: 6, resolution_tier: "720p", input_images: 1 });
+    expect(v.basis).toBe("per_second_video: 6 s × $0.05 (720p) + per_input_image: 1 × $0.002");
+    expect((await run("x-ai/grok-imagine-image-2.0", { image_count: 0, input_images: 3 })).usd).toBe(0); // no output, no fee
+    expect((await run("a/no-rate", { image_count: 1, input_images: 3 })).basis).toBe("per_image: 1 × $0.04"); // row without the rate
+  });
+
   it("per_character, per_second_audio, per_media_token", async () => {
     expect((await est("Qwen/qwen3-tts-flash", { character_count: 17 })).usd).toBeCloseTo((17 * 0.0112) / 1000, 10);
     expect((await est("openai/whisper-1", { duration_seconds: 60 })).usd).toBeCloseTo(0.006, 10);
