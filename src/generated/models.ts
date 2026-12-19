@@ -34,6 +34,7 @@ export interface ModelOperations {
     "openai/gpt-image-2.5-sunburst": "image_gpt_image_2_generate";
     "openai/gpt-image-2.6-flare": "image_gpt_image_2_generate";
     "openai/gpt-image-2.6-sunburst": "image_gpt_image_2_generate";
+    "x-ai/grok-imagine-image-2.0": "image_grok_imagine_generate";
   };
   "OpenAI": {
     "ByteDance/doubao-seed-2-1-pro-260915": "openai_chat_completions";
@@ -107,5 +108,7 @@ export interface ModelOperations {
     "Wan-AI/Wan2.5-T2V": "video_wan_25_t2v";
     "Wan-AI/Wan2.6-T2V": "video_wan_26_t2v";
     "google/veo-3.1-fast-generate-preview": "video_veo_3_1_fast_generate";
+    "meta/muse-video-2": "video_muse_video_2_generate";
+    "x-ai/grok-imagine-video-1.5": "video_grok_imagine_video_1_5_generate";
   };
 }

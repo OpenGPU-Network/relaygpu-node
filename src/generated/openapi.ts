@@ -1985,6 +1985,65 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v2/image/grok-imagine/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate or edit images using Grok Imagine
+         * @description Generate or edit images using xAI's Grok Imagine Image 2.0.
+         *
+         *     **Available Models:**
+         *     - `x-ai/grok-imagine-image-2.0` (default): text-to-image and image editing
+         *       from up to 5 source images, 1K or 2K, low or medium quality, 16 aspect
+         *       ratios, up to 10 images per request
+         *
+         *     ## Parameters
+         *     | Parameter | Type | Default | Description |
+         *     |-----------|------|---------|-------------|
+         *     | model | string | `x-ai/grok-imagine-image-2.0` | Image model |
+         *     | prompt | string | required | What to generate or change; name sources as <IMAGE_0>, <IMAGE_1>... |
+         *     | input_references | object[] | - | 1-5 source images to edit |
+         *     | n | integer | `1` | Number of images, 1-10 |
+         *     | resolution | string | `1K` | `1K` or `2K` |
+         *     | quality | string | auto | `low`, `medium` or `auto` (low for generation, medium for edits) |
+         *     | aspect_ratio | string | auto | One of 16 ratios, or `auto` |
+         *
+         *     ## Billing
+         *     Per image returned, by the resolution and quality the images were
+         *     generated at (the response's `resolution` and `quality`), plus a fee per
+         *     source image in `input_references`, charged once per request. Fewer
+         *     images than `n` may come back; only the returned ones are billed. Rates
+         *     are published at `/v2/pricing`.
+         *
+         *     ## Response
+         *     ```json
+         *     {
+         *       "urls": ["https://cdn.relaygpu.com/content/..."],
+         *       "model": "x-ai/grok-imagine-image-2.0",
+         *       "resolution": "2K",
+         *       "quality": "medium"
+         *     }
+         *     ```
+         *
+         *     Result links are re-hosted by Relay. They live for an hour by default; pass
+         *     `store_output` (`relay1d` / `relay7d` / `relay30d`) for a durable copy.
+         *
+         *     ## Async Mode
+         *     Set `async: true` to get a task_id immediately and poll for results.
+         */
+        post: operations["image_grok_imagine_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/image/qwen/edit": {
         parameters: {
             query?: never;
@@ -3857,6 +3916,35 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v2/video/grok-imagine-video-1.5/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate video (Grok Imagine Video 1.5)
+         * @description Generate a video using xAI Grok Imagine Video 1.5: text-to-video,
+         *     image-to-video from a first frame, and first/last-frame video that lands
+         *     on a pinned last image. Native audio with lip-synced speech, or silent.
+         *
+         *     **Model:** x-ai/grok-imagine-video-1.5
+         *
+         *     `resolution` is required: 480p, 720p or 1080p (with a last frame at most
+         *     720p). 1-15 s, nine aspect ratios. `prompt` is required unless a frame
+         *     image is given. Priced per second by resolution, plus a fee per frame
+         *     image (see /v2/pricing). Async by default: poll ``/v2/tasks/{task_id}``.
+         */
+        post: operations["video_grok_imagine_video_1_5_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/video/happyhorse-1.0/i2v": {
         parameters: {
             query?: never;
@@ -4543,6 +4631,37 @@ export type paths = {
          *     ``/v2/tasks/{task_id}``.
          */
         post: operations["video_minimax_h3_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/video/muse-video-2/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate video with synchronized audio (Muse Video 2)
+         * @description Generate a video with synchronized audio (dialogue, sound effects, music)
+         *     using Meta Muse Video 2.
+         *
+         *     **Model:** meta/muse-video-2
+         *
+         *     One route for every form: text-to-video, reference images (characters,
+         *     products, places, a style or the first frame), voice or music clips, and
+         *     video input to edit or restyle a clip. List inputs in `input_references`
+         *     and name them in the prompt as @Image1, @Audio1, @Video1. 720p, 4-30 s.
+         *     Priced per second: the generated seconds plus every second of input video
+         *     (each clip rounded up), and the response's `duration` is that billed
+         *     length. Async by default: poll ``/v2/tasks/{task_id}``.
+         */
+        post: operations["video_muse_video_2_generate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7123,7 +7242,7 @@ export type components = {
             } | null;
             /**
              * Per Input Image
-             * @description Rate per input (reference) image sent, charged once per billed request on top of the per-image price. Absent: input images are free.
+             * @description Rate per input image sent (reference, source or frame images), charged once per billed request on top of the per-image or per-second price. Absent: input images are free.
              */
             per_input_image?: number | null;
             /** Per Second Audio */
@@ -9725,6 +9844,253 @@ export type components = {
             model: string;
         };
         /**
+         * GrokFrameImage
+         * @description One pinned frame: an input image plus where it sits in the clip.
+         */
+        GrokFrameImage: {
+            /**
+             * Frame Type
+             * @description Pin the clip's first or last frame (each at most once)
+             * @enum {string}
+             */
+            frame_type: "first_frame" | "last_frame";
+            /** @description The image (JPEG, PNG or WebP): http(s) URL or base64 data URL */
+            image_url: components["schemas"]["InputMediaUrl"];
+            /**
+             * Type
+             * @description Always `image_url`
+             * @constant
+             */
+            type: "image_url";
+        };
+        /**
+         * GrokImageRequest
+         * @description Request schema for Grok Imagine Image 2.0: `prompt` alone generates,
+         *     `prompt` with `input_references` edits.
+         */
+        GrokImageRequest: {
+            /**
+             * Aspect Ratio
+             * @description Aspect ratio; omitted = auto (the model picks; an edit follows its first image).
+             */
+            aspect_ratio?: ("1:1" | "3:4" | "4:3" | "9:16" | "16:9" | "2:3" | "3:2" | "9:19.5" | "19.5:9" | "9:20" | "20:9" | "1:2" | "2:1" | "21:9" | "5:2" | "auto") | null;
+            /**
+             * Async
+             * @description Return task_id immediately, poll /v2/tasks/{task_id} for result.
+             * @default false
+             */
+            async?: boolean | null;
+            /**
+             * Input References
+             * @description Source images to edit (1-5), each {"type": "image_url", "image_url": {"url": ...}} with an http(s) URL or base64 data URL (JPEG, PNG or WebP). Each is billed as an input image. The output follows the first image's shape unless aspect_ratio is set.
+             */
+            input_references?: components["schemas"]["InputImageReference"][] | null;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (Grok Imagine is direct-only)
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Model
+             * @description Image model. Available: 'x-ai/grok-imagine-image-2.0' (default).
+             * @default x-ai/grok-imagine-image-2.0
+             * @example x-ai/grok-imagine-image-2.0
+             */
+            model?: string | null;
+            /**
+             * N
+             * @description Number of images (1-10); billed per delivered image, and fewer than n may come back.
+             * @default 1
+             */
+            n?: number;
+            /**
+             * Prompt
+             * @description What to generate, or what to change in the source images; refer to several sources as <IMAGE_0>, <IMAGE_1>... in their order.
+             */
+            prompt: string;
+            /**
+             * Quality
+             * @description low or medium (finer detail, higher price). Omitted or auto: low for generation, medium for edits. The response names the quality served.
+             */
+            quality?: ("low" | "medium" | "auto") | null;
+            /**
+             * Resolution
+             * @description Output resolution (priced per image by resolution and quality).
+             * @default 1K
+             * @enum {string}
+             */
+            resolution?: "1K" | "2K";
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
+         * GrokImageResponse
+         * @description Response schema for Grok Imagine Image 2.0. Images come back as links
+         *     (`urls`, one per billed image; fewer than `n` may come back) hosted on
+         *     `cdn.relaygpu.com`, so `store_output` applies. `resolution` and `quality`
+         *     are the tier the images were generated at: the billed tier.
+         */
+        GrokImageResponse: {
+            /**
+             * Expires At
+             * @description When the hosted link(s) in this response stop resolving (ISO 8601 UTC); 1 hour after the task finished unless `store_output` extended it
+             */
+            expires_at?: string | null;
+            /**
+             * Mode
+             * @description Execution mode used
+             */
+            mode?: string | null;
+            /**
+             * Model
+             * @description Model used
+             */
+            model: string;
+            /**
+             * Quality
+             * @description Quality the images were generated at (low or medium)
+             */
+            quality?: string | null;
+            /**
+             * Resolution
+             * @description Resolution the images were generated at (1K or 2K)
+             */
+            resolution?: string | null;
+            /**
+             * Task Id
+             * @description Task identifier (direct:{uuid})
+             */
+            task_id?: string | null;
+            /**
+             * Urls
+             * @description Generated image URLs, one per billed image
+             */
+            urls: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * GrokVideo15Request
+         * @description Request schema for Grok Imagine Video 1.5 (`x-ai/grok-imagine-video-1.5`):
+         *     text-to-video, image-to-video from a first frame, and first/last-frame video.
+         */
+        GrokVideo15Request: {
+            /**
+             * Aspect Ratio
+             * @description Aspect ratio; omitted = 16:9. With a first frame the video follows the image's shape.
+             */
+            aspect_ratio?: ("16:9" | "9:16" | "1:1" | "4:3" | "3:4" | "3:2" | "2:3" | "21:9" | "5:2") | null;
+            /**
+             * Async
+             * @description Async mode (DEFAULT true for video, long runtime). Returns task_id immediately; poll /v2/tasks/{task_id}. Set false to block for the result.
+             * @default true
+             */
+            async?: boolean | null;
+            /**
+             * Duration
+             * @description Clip length in whole seconds (1-15, default 8). Billed per second.
+             * @default 8
+             */
+            duration?: number;
+            /**
+             * Frame Images
+             * @description Pinned frames: a first frame (image-to-video) and/or a last frame the clip lands on, each {"type": "image_url", "image_url": {"url": ...}, "frame_type": "first_frame"|"last_frame"}. Each frame image is billed as an input image.
+             */
+            frame_images?: components["schemas"]["GrokFrameImage"][] | null;
+            /**
+             * Generate Audio
+             * @description Audio track with lip-synced speech; false = silent video. Omitted, the provider's default applies: true.
+             */
+            generate_audio?: boolean | null;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (video is direct-only).
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Prompt
+             * @description What happens in the clip: subject, motion, camera, lighting and sound; put spoken lines in quotes. Required for text-to-video; optional when a frame image is given.
+             */
+            prompt?: string | null;
+            /**
+             * Resolution
+             * @description Output resolution (required; priced per second by resolution). 1080p is native for text-to-video and first-frame video; with a last_frame the maximum is 720p.
+             * @enum {string}
+             */
+            resolution: "480p" | "720p" | "1080p";
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
+         * GrokVideo15Response
+         * @description Response schema for Grok Imagine Video 1.5. `duration` is the billed
+         *     length, `resolution` the billed tier.
+         */
+        GrokVideo15Response: {
+            /**
+             * Duration
+             * @description Video duration in seconds (the billed length).
+             */
+            duration?: number | null;
+            /**
+             * Expires At
+             * @description When the hosted link(s) in this response stop resolving (ISO 8601 UTC); 1 hour after the task finished unless `store_output` extended it
+             */
+            expires_at?: string | null;
+            /**
+             * Mode
+             * @description Execution mode used.
+             */
+            mode?: string | null;
+            /**
+             * Model
+             * @description Model used.
+             */
+            model: string;
+            /**
+             * Resolution
+             * @description Video resolution tier (the billed tier).
+             */
+            resolution?: string | null;
+            /**
+             * Task Address
+             * @description Blockchain task address (opengpu only, null for direct).
+             */
+            task_address?: string | null;
+            /**
+             * Task Id
+             * @description Task identifier (direct:{uuid}).
+             */
+            task_id?: string | null;
+            /**
+             * Urls
+             * @description Generated video URLs (MP4 with audio)
+             */
+            urls: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * HappyHorse11I2VRequest
          * @description Request schema for HappyHorse 1.1 image-to-video generation.
          */
@@ -10375,6 +10741,31 @@ export type components = {
             task_id?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * InputImageReference
+         * @description One input image: `{"type": "image_url", "image_url": {"url": ...}}`.
+         */
+        InputImageReference: {
+            /** @description The image (JPEG, PNG or WebP): http(s) URL or base64 data URL */
+            image_url: components["schemas"]["InputMediaUrl"];
+            /**
+             * Type
+             * @description Always `image_url`
+             * @constant
+             */
+            type: "image_url";
+        };
+        /**
+         * InputMediaUrl
+         * @description The link of one input: an http(s) URL or a base64 data URL.
+         */
+        InputMediaUrl: {
+            /**
+             * Url
+             * @description http(s) URL or base64 data URL
+             */
+            url: string;
         };
         /** InstanceAccepted */
         InstanceAccepted: {
@@ -13282,6 +13673,128 @@ export type components = {
             [key: string]: unknown;
         };
         /**
+         * MuseVideo2Request
+         * @description Request schema for Muse Video 2 (`meta/muse-video-2`): text-to-video,
+         *     reference images, voice or music clips, and video input to edit or restyle.
+         */
+        MuseVideo2Request: {
+            /**
+             * Aspect Ratio
+             * @description Aspect ratio of the clip; omitted = 16:9.
+             */
+            aspect_ratio?: ("16:9" | "9:16" | "1:1" | "4:3" | "3:4" | "21:9") | null;
+            /**
+             * Async
+             * @description Async mode (DEFAULT true for video, long runtime). Returns task_id immediately; poll /v2/tasks/{task_id}. Set false to block for the result.
+             * @default true
+             */
+            async?: boolean | null;
+            /**
+             * Duration
+             * @description Length of the generated clip in whole seconds (4-30, default 10). Billed per second, plus every second of input video.
+             * @default 10
+             */
+            duration?: number;
+            /**
+             * Input References
+             * @description Reference media in order, each {"type": "image_url"|"audio_url"|"video_url", "<type>": {"url": ...}}: up to 20 images, up to 5 audio clips (128 MiB in all) and up to 5 videos (at most 30 s of video in total). Input video is billed per second of its full length (each clip rounded up), on top of the generated seconds.
+             */
+            input_references?: components["schemas"]["MuseVideoReference"][] | null;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (video is direct-only).
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Prompt
+             * @description What happens in the clip (1-32,000 characters). Write it like a shot: who, where, what happens, the camera; put dialogue in quotes. Name inputs as @Image1, @Video1, @Audio1: each kind counts from 1 in its order inside input_references; tags are case-sensitive.
+             */
+            prompt: string;
+            /**
+             * Resolution
+             * @description Output resolution: 720p only.
+             * @default 720p
+             * @constant
+             */
+            resolution?: "720p";
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
+         * MuseVideo2Response
+         * @description Response schema for Muse Video 2. `duration` is the billed length: the
+         *     generated seconds plus every second of input video (each clip rounded up),
+         *     so an edit reports more seconds than the delivered clip runs.
+         */
+        MuseVideo2Response: {
+            /**
+             * Duration
+             * @description Output video duration in seconds as reported by the provider (the billed length)
+             */
+            duration?: number | null;
+            /**
+             * Expires At
+             * @description When the hosted link(s) in this response stop resolving (ISO 8601 UTC); 1 hour after the task finished unless `store_output` extended it
+             */
+            expires_at?: string | null;
+            /**
+             * Mode
+             * @description Execution mode used.
+             */
+            mode?: string | null;
+            /**
+             * Model
+             * @description Model used.
+             */
+            model: string;
+            /**
+             * Task Address
+             * @description Blockchain task address (opengpu only, null for direct).
+             */
+            task_address?: string | null;
+            /**
+             * Task Id
+             * @description Task identifier (direct:{uuid}).
+             */
+            task_id?: string | null;
+            /**
+             * Urls
+             * @description List of generated video URLs
+             */
+            urls: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * MuseVideoReference
+         * @description One Muse Video 2 input: `type` names the kind and the key of that name
+         *     holds its link, e.g. `{"type": "video_url", "video_url": {"url": ...}}`.
+         */
+        MuseVideoReference: {
+            /** @description Voice or music clip (MP3/WAV/OGG/FLAC/M4A): http(s) URL or base64 data URL */
+            audio_url?: components["schemas"]["InputMediaUrl"] | null;
+            /** @description Image (JPEG/PNG/GIF/WebP): http(s) URL or base64 data URL, up to 50 MB */
+            image_url?: components["schemas"]["InputMediaUrl"] | null;
+            /**
+             * Type
+             * @description Kind of reference; the matching key holds its url
+             * @enum {string}
+             */
+            type: "image_url" | "audio_url" | "video_url";
+            /** @description Clip to edit, restyle or copy a camera move from (MP4/MOV, 24 fps, exactly the output size e.g. 1280x720 for 16:9, no rotation, at least 4 s, at most 50 MiB): http(s) URL or base64 data URL */
+            video_url?: components["schemas"]["InputMediaUrl"] | null;
+        };
+        /**
          * MusicChunk
          * @description One section of a relay/music-1 composition plan.
          */
@@ -14201,7 +14714,7 @@ export type components = {
             } | null;
             /**
              * Per Input Image
-             * @description Cost per input (reference) image sent in the request's `images`, charged once per billed request on top of the per-image price (Seedream 5.5). Absent: input images are free.
+             * @description Cost per input image the request sends (reference, source or frame images: Seedream 5.5 `images`, Grok Imagine Image `input_references`, Grok Imagine Video `frame_images`), charged once per billed request on top of the per-image or per-second price. Absent: input images are free.
              */
             per_input_image?: number | null;
             /**
@@ -23424,6 +23937,190 @@ export interface operations {
             };
         };
     };
+    image_grok_imagine_generate: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                /** @description Makes an async submit safe to retry: the same key with the same body inside 24 h answers the original `202` (header `Idempotency-Replayed: true`) and creates, enqueues and bills nothing. Keys are per customer. Honoured when the request runs async; a sync or streaming call is processed as usual. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrokImageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrokImageResponse"];
+                };
+            };
+            /** @description Task accepted (async mode). Poll the poll_url for status. */
+            202: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["Idempotency-Replayed"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncTaskAccepted"];
+                };
+            };
+            /**
+             * @description Upstream rejected the request parameters. `detail` carries the provider's own message.
+             *
+             *     `error.code`: `UPSTREAM_INVALID_REQUEST`
+             */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Credential missing, invalid or revoked.
+             *
+             *     `error.code`: `INVALID_API_KEY`, `KEY_REVOKED`, `MISSING_CREDENTIALS`, `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Out of credits, or a sub-key's `key_budget` is exhausted (or a priced request would cross it).
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`, `SUBSCRIPTION_CHARGE_FAILED`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Valid credential, access denied — the message names the blocking layer.
+             *
+             *     `error.code`: `SCOPE_DENIED`, `MODEL_RETIRED`, `ACCOUNT_INACTIVE`, `CREDENTIAL_NOT_PERMITTED`, `MODEL_NOT_AVAILABLE`, `KEY_NOT_OWNED`, `KEY_LIMIT_REACHED`, `TIER_FEATURE_UNAVAILABLE`, `BANK_TRANSFER_NOT_AVAILABLE`, `ROUTING_MODEL_RESTRICTED`, `SUBSCRIPTION_NOT_ELIGIBLE`, `SMITH_NOT_ENTITLED`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A request with the same `Idempotency-Key` is still being accepted — retry after `Retry-After` seconds.
+             *
+             *     `error.code`: `IDEMPOTENCY_IN_PROGRESS`
+             */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The prompt or its inputs were refused, upstream rejected them as unprocessable, or the request body failed our own validation (`detail` then lists the fields). `error.detail.upstream_code` carries the provider's own verdict where it sent one.
+             *
+             *     `error.code`: `CONTENT_POLICY_DECLINED`, `UPSTREAM_INVALID_REQUEST`, `VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REUSED`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Rate limit — `Retry-After` header set.
+             *
+             *     `error.code`: `RATE_LIMITED`, `WORKFLOW_RUN_LIMIT_REACHED`, `INSTANCE_LIMIT`, `FILE_QUOTA_EXCEEDED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
+             *
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
+             */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Model temporarily at capacity. `Retry-After` is set.
+             *
+             *     `error.code`: `CAPACITY_EXHAUSTED`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The request did not complete within the route's inline budget. Use `async: true` for long generations.
+             *
+             *     `error.code`: `UPSTREAM_TIMEOUT`
+             */
+            504: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
     /** @deprecated No live model serves this operation. */
     image_qwen_edit: {
         parameters: {
@@ -31155,6 +31852,190 @@ export interface operations {
             };
         };
     };
+    video_grok_imagine_video_1_5_generate: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                /** @description Makes an async submit safe to retry: the same key with the same body inside 24 h answers the original `202` (header `Idempotency-Replayed: true`) and creates, enqueues and bills nothing. Keys are per customer. Honoured when the request runs async; a sync or streaming call is processed as usual. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrokVideo15Request"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrokVideo15Response"];
+                };
+            };
+            /** @description Task accepted (async mode). */
+            202: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["Idempotency-Replayed"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncTaskAccepted"];
+                };
+            };
+            /**
+             * @description Upstream rejected the request parameters. `detail` carries the provider's own message.
+             *
+             *     `error.code`: `UPSTREAM_INVALID_REQUEST`
+             */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Credential missing, invalid or revoked.
+             *
+             *     `error.code`: `INVALID_API_KEY`, `KEY_REVOKED`, `MISSING_CREDENTIALS`, `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Out of credits, or a sub-key's `key_budget` is exhausted (or a priced request would cross it).
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`, `SUBSCRIPTION_CHARGE_FAILED`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Valid credential, access denied — the message names the blocking layer.
+             *
+             *     `error.code`: `SCOPE_DENIED`, `MODEL_RETIRED`, `ACCOUNT_INACTIVE`, `CREDENTIAL_NOT_PERMITTED`, `MODEL_NOT_AVAILABLE`, `KEY_NOT_OWNED`, `KEY_LIMIT_REACHED`, `TIER_FEATURE_UNAVAILABLE`, `BANK_TRANSFER_NOT_AVAILABLE`, `ROUTING_MODEL_RESTRICTED`, `SUBSCRIPTION_NOT_ELIGIBLE`, `SMITH_NOT_ENTITLED`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A request with the same `Idempotency-Key` is still being accepted — retry after `Retry-After` seconds.
+             *
+             *     `error.code`: `IDEMPOTENCY_IN_PROGRESS`
+             */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The prompt or its inputs were refused, upstream rejected them as unprocessable, or the request body failed our own validation (`detail` then lists the fields). `error.detail.upstream_code` carries the provider's own verdict where it sent one.
+             *
+             *     `error.code`: `CONTENT_POLICY_DECLINED`, `UPSTREAM_INVALID_REQUEST`, `VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REUSED`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Rate limit — `Retry-After` header set.
+             *
+             *     `error.code`: `RATE_LIMITED`, `WORKFLOW_RUN_LIMIT_REACHED`, `INSTANCE_LIMIT`, `FILE_QUOTA_EXCEEDED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
+             *
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
+             */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Model temporarily at capacity. `Retry-After` is set.
+             *
+             *     `error.code`: `CAPACITY_EXHAUSTED`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The request did not complete within the route's inline budget. Use `async: true` for long generations.
+             *
+             *     `error.code`: `UPSTREAM_TIMEOUT`
+             */
+            504: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
     video_happyhorse_1_0_i2v: {
         parameters: {
             query?: never;
@@ -34865,6 +35746,190 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MiniMaxH3Response"];
+                };
+            };
+            /** @description Task accepted (async mode). */
+            202: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["Idempotency-Replayed"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncTaskAccepted"];
+                };
+            };
+            /**
+             * @description Upstream rejected the request parameters. `detail` carries the provider's own message.
+             *
+             *     `error.code`: `UPSTREAM_INVALID_REQUEST`
+             */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Credential missing, invalid or revoked.
+             *
+             *     `error.code`: `INVALID_API_KEY`, `KEY_REVOKED`, `MISSING_CREDENTIALS`, `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Out of credits, or a sub-key's `key_budget` is exhausted (or a priced request would cross it).
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`, `SUBSCRIPTION_CHARGE_FAILED`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Valid credential, access denied — the message names the blocking layer.
+             *
+             *     `error.code`: `SCOPE_DENIED`, `MODEL_RETIRED`, `ACCOUNT_INACTIVE`, `CREDENTIAL_NOT_PERMITTED`, `MODEL_NOT_AVAILABLE`, `KEY_NOT_OWNED`, `KEY_LIMIT_REACHED`, `TIER_FEATURE_UNAVAILABLE`, `BANK_TRANSFER_NOT_AVAILABLE`, `ROUTING_MODEL_RESTRICTED`, `SUBSCRIPTION_NOT_ELIGIBLE`, `SMITH_NOT_ENTITLED`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A request with the same `Idempotency-Key` is still being accepted — retry after `Retry-After` seconds.
+             *
+             *     `error.code`: `IDEMPOTENCY_IN_PROGRESS`
+             */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The prompt or its inputs were refused, upstream rejected them as unprocessable, or the request body failed our own validation (`detail` then lists the fields). `error.detail.upstream_code` carries the provider's own verdict where it sent one.
+             *
+             *     `error.code`: `CONTENT_POLICY_DECLINED`, `UPSTREAM_INVALID_REQUEST`, `VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REUSED`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Rate limit — `Retry-After` header set.
+             *
+             *     `error.code`: `RATE_LIMITED`, `WORKFLOW_RUN_LIMIT_REACHED`, `INSTANCE_LIMIT`, `FILE_QUOTA_EXCEEDED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
+             *
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
+             */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Model temporarily at capacity. `Retry-After` is set.
+             *
+             *     `error.code`: `CAPACITY_EXHAUSTED`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The request did not complete within the route's inline budget. Use `async: true` for long generations.
+             *
+             *     `error.code`: `UPSTREAM_TIMEOUT`
+             */
+            504: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    video_muse_video_2_generate: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                /** @description Makes an async submit safe to retry: the same key with the same body inside 24 h answers the original `202` (header `Idempotency-Replayed: true`) and creates, enqueues and bills nothing. Keys are per customer. Honoured when the request runs async; a sync or streaming call is processed as usual. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MuseVideo2Request"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MuseVideo2Response"];
                 };
             };
             /** @description Task accepted (async mode). */
