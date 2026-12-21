@@ -1212,7 +1212,9 @@ export type paths = {
          *     task can run, lists as `unknown`.
          *
          *     What is kept: the task row stays; the prompt for 90 days; a result link while
-         *     it is alive (1 hour by default, longer with `store_output`).
+         *     it is alive (1 hour by default, longer with `store_output`). A draft result
+         *     (480p Kling v4.5 T2V or I2V) also lists its `draft_id` and `draft_expires_at`
+         *     for 90 days.
          *
          *     Auth: dashboard login (JWT) only.
          */
@@ -4343,6 +4345,92 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v2/video/kling-4.5/d2v": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Render a 480p draft at 1080p (Kling v4.5)
+         * @description Render a 480p Kling v4.5 draft (from `POST /v2/video/kling-4.5/t2v` or
+         *     `/i2v`) again at 1080p: the same video, at the draft's length. Send only
+         *     its `draft_id`, before the draft's `draft_expires_at`.
+         *
+         *     **Model:** KlingTeam/v4.5-preview-D2V
+         *
+         *     Priced per second at one rate; the response's `duration` (the draft's
+         *     length) is the billed length. An unknown or expired `draft_id` is refused
+         *     by the provider. Async by default: poll ``/v2/tasks/{task_id}``.
+         */
+        post: operations["video_kling_4_5_d2v"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/video/kling-4.5/i2v": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate video from a first frame (Kling v4.5)
+         * @description Generate a video from a first frame, optionally ending on a last frame,
+         *     with Kling v4.5. 480p or 1080p, 3-45 s. The video follows the frame, so
+         *     there is no aspect ratio.
+         *
+         *     **Model:** KlingTeam/v4.5-preview-I2V
+         *
+         *     A 480p result is a draft: it carries a `draft_id` and a
+         *     `draft_expires_at`. Send the `draft_id` to `POST /v2/video/kling-4.5/d2v`
+         *     before then to get the same video at 1080p. Priced per output second by
+         *     resolution; the response's `duration` is the billed length. Async by
+         *     default: poll ``/v2/tasks/{task_id}``.
+         */
+        post: operations["video_kling_4_5_i2v"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/video/kling-4.5/t2v": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate video from text (Kling v4.5)
+         * @description Generate a video from text with Kling v4.5. 480p or 1080p, 3-45 s.
+         *
+         *     **Model:** KlingTeam/v4.5-preview-T2V
+         *
+         *     A 480p result is a draft: it carries a `draft_id` and a
+         *     `draft_expires_at`. Send the `draft_id` to `POST /v2/video/kling-4.5/d2v`
+         *     before then to get the same video at 1080p. Priced per output second by
+         *     resolution; the response's `duration` is the billed length. Async by
+         *     default: poll ``/v2/tasks/{task_id}``.
+         */
+        post: operations["video_kling_4_5_t2v"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/video/kling-4/generate": {
         parameters: {
             query?: never;
@@ -7299,6 +7387,16 @@ export type components = {
             cost_usd?: number | null;
             /** Created At */
             created_at: string;
+            /**
+             * Draft Expires At
+             * @description On a draft result only: the time (ISO 8601 UTC) after which the draft can no longer be converted. null when none was reported.
+             */
+            draft_expires_at?: string | null;
+            /**
+             * Draft Id
+             * @description On a draft result only (a 480p Kling v4.5 T2V or I2V task): the draft's token. Send it to `POST /v2/video/kling-4.5/d2v` before `draft_expires_at` to get the same video at 1080p. null on other tasks and after 90 days.
+             */
+            draft_id?: string | null;
             /**
              * Duration Ms
              * @description null until the task settles.
@@ -12517,6 +12615,260 @@ export type components = {
             webhook_url?: string | null;
         };
         /**
+         * KlingV45D2VRequest
+         * @description Request schema for Kling v4.5 Draft to Video (`KlingTeam/v4.5-preview-D2V`):
+         *     a 480p draft rendered again at 1080p.
+         */
+        KlingV45D2VRequest: {
+            /**
+             * Async
+             * @description Async mode (DEFAULT true for video, long runtime). Returns task_id immediately; poll /v2/tasks/{task_id}. Set false to block for the result.
+             * @default true
+             */
+            async?: boolean | null;
+            /**
+             * Draft Id
+             * @description The `draft_id` of a 480p Kling v4.5 T2V or I2V result (required). Sent before that result's `draft_expires_at`, it returns the same video at 1080p, billed per second for the draft's length.
+             */
+            draft_id: string;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (video is direct-only).
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
+         * KlingV45D2VResponse
+         * @description Response schema for Kling v4.5 Draft to Video. `duration` is the billed
+         *     length: the draft's, as the provider reports it.
+         */
+        KlingV45D2VResponse: {
+            /**
+             * Duration
+             * @description Output video duration in seconds as reported by the provider (the billed length)
+             */
+            duration?: number | null;
+            /**
+             * Expires At
+             * @description When the hosted link(s) in this response stop resolving (ISO 8601 UTC); 1 hour after the task finished unless `store_output` extended it
+             */
+            expires_at?: string | null;
+            /**
+             * Mode
+             * @description Execution mode used.
+             */
+            mode?: string | null;
+            /**
+             * Model
+             * @description Model used.
+             */
+            model: string;
+            /**
+             * Task Address
+             * @description Blockchain task address (opengpu only, null for direct).
+             */
+            task_address?: string | null;
+            /**
+             * Task Id
+             * @description Task identifier (direct:{uuid}).
+             */
+            task_id?: string | null;
+            /**
+             * Urls
+             * @description List of generated video URLs
+             */
+            urls: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * KlingV45I2VRequest
+         * @description Request schema for Kling v4.5 I2V (`KlingTeam/v4.5-preview-I2V`): a first
+         *     frame, optionally a last frame, to video. The video follows the frame, so
+         *     there is no aspect ratio.
+         */
+        KlingV45I2VRequest: {
+            /**
+             * Async
+             * @description Async mode (DEFAULT true for video, long runtime). Returns task_id immediately; poll /v2/tasks/{task_id}. Set false to block for the result.
+             * @default true
+             */
+            async?: boolean | null;
+            /**
+             * Duration
+             * @description Video duration in seconds (3-45, default 5). Billed per output second.
+             * @default 5
+             */
+            duration?: number;
+            /**
+             * First Frame Url
+             * @description First frame image (required): a URL or base64 data URI.
+             */
+            first_frame_url: string;
+            /**
+             * Last Frame Url
+             * @description Last frame image (optional): a URL or base64 data URI.
+             */
+            last_frame_url?: string | null;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (video is direct-only).
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Prompt
+             * @description Text description of the video (required).
+             */
+            prompt: string;
+            /**
+             * Prompt Mode
+             * @description How the prompt is followed: director or precision.
+             */
+            prompt_mode?: ("director" | "precision") | null;
+            /**
+             * Resolution
+             * @description Output resolution: 480p (default) or 1080p, priced per output second by resolution. A 480p result is a draft: it returns a `draft_id` that Kling v4.5 Draft to Video turns into the same video at 1080p.
+             * @default 480p
+             * @enum {string}
+             */
+            resolution?: "480p" | "1080p";
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
+         * KlingV45Response
+         * @description Response schema for Kling v4.5 T2V and I2V. `duration` is the billed
+         *     length: the provider's reported duration.
+         */
+        KlingV45Response: {
+            /**
+             * Draft Expires At
+             * @description On 480p results only: the time (ISO 8601 UTC) after which the draft can no longer be converted. Absent when the provider reports none.
+             */
+            draft_expires_at?: string | null;
+            /**
+             * Draft Id
+             * @description On 480p results only: the draft's token. Send it to Kling v4.5 Draft to Video (`POST /v2/video/kling-4.5/d2v`) before `draft_expires_at` to get the same video at 1080p.
+             */
+            draft_id?: string | null;
+            /**
+             * Duration
+             * @description Output video duration in seconds as reported by the provider (the billed length)
+             */
+            duration?: number | null;
+            /**
+             * Expires At
+             * @description When the hosted link(s) in this response stop resolving (ISO 8601 UTC); 1 hour after the task finished unless `store_output` extended it
+             */
+            expires_at?: string | null;
+            /**
+             * Mode
+             * @description Execution mode used.
+             */
+            mode?: string | null;
+            /**
+             * Model
+             * @description Model used.
+             */
+            model: string;
+            /**
+             * Task Address
+             * @description Blockchain task address (opengpu only, null for direct).
+             */
+            task_address?: string | null;
+            /**
+             * Task Id
+             * @description Task identifier (direct:{uuid}).
+             */
+            task_id?: string | null;
+            /**
+             * Urls
+             * @description List of generated video URLs
+             */
+            urls: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * KlingV45T2VRequest
+         * @description Request schema for Kling v4.5 T2V (`KlingTeam/v4.5-preview-T2V`): text to video.
+         */
+        KlingV45T2VRequest: {
+            /**
+             * Aspect Ratio
+             * @description Aspect ratio: 21:9, 16:9, 4:3, 1:1, 3:4, 9:16 or adaptive.
+             */
+            aspect_ratio?: ("16:9" | "4:3" | "1:1" | "3:4" | "9:16" | "21:9" | "adaptive") | null;
+            /**
+             * Async
+             * @description Async mode (DEFAULT true for video, long runtime). Returns task_id immediately; poll /v2/tasks/{task_id}. Set false to block for the result.
+             * @default true
+             */
+            async?: boolean | null;
+            /**
+             * Duration
+             * @description Video duration in seconds (3-45, default 5). Billed per output second.
+             * @default 5
+             */
+            duration?: number;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (video is direct-only).
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Prompt
+             * @description Text description of the video (required).
+             */
+            prompt: string;
+            /**
+             * Prompt Mode
+             * @description How the prompt is followed: director or precision.
+             */
+            prompt_mode?: ("director" | "precision") | null;
+            /**
+             * Resolution
+             * @description Output resolution: 480p (default) or 1080p, priced per output second by resolution. A 480p result is a draft: it returns a `draft_id` that Kling v4.5 Draft to Video turns into the same video at 1080p.
+             * @default 480p
+             * @enum {string}
+             */
+            resolution?: "480p" | "1080p";
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
          * LastSpawn
          * @description How the last attempt on this row went, across all customers — Relay's
          *     own record, not the provider's word. It names no customer and no provider
@@ -14080,7 +14432,7 @@ export type components = {
              * @description Routing mode: 'auto' (the default) or 'direct'. 'opengpu' is deprecated.
              * @default auto
              */
-            mode?: ("auto" | "opengpu" | "direct") | null;
+            mode?: ("auto" | "direct" | "opengpu") | null;
             /**
              * Model
              * @description Model name, case-sensitive, e.g. `openai/gpt-5.4` or `deepseek-ai/DeepSeek-V4-Flash`. Any `text-to-text` model listed under the `openai` source in `GET /v2/models` works here; Claude models use `/v2/anthropic/v1/messages`. `relay/conductor` routes each request to a model chosen for it (see `routing`).
@@ -15154,7 +15506,7 @@ export type components = {
              * @description Routing mode: 'auto' (the default) or 'direct'. 'opengpu' is deprecated.
              * @default auto
              */
-            mode?: ("auto" | "opengpu" | "direct") | null;
+            mode?: ("auto" | "direct" | "opengpu") | null;
             /**
              * Model
              * @description Upscaling model. `RealESRGAN-x4plus` (default) 4x photographic; `RealESRGAN-x2plus` 2x, lighter compute; `RealESRGAN-x4plus-anime` 4x tuned for anime/illustration.
@@ -34270,6 +34622,558 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KlingV4Response"];
+                };
+            };
+            /** @description Task accepted (async mode). */
+            202: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["Idempotency-Replayed"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncTaskAccepted"];
+                };
+            };
+            /**
+             * @description Upstream rejected the request parameters. `detail` carries the provider's own message.
+             *
+             *     `error.code`: `UPSTREAM_INVALID_REQUEST`
+             */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Credential missing, invalid or revoked.
+             *
+             *     `error.code`: `INVALID_API_KEY`, `KEY_REVOKED`, `MISSING_CREDENTIALS`, `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Out of credits, or a sub-key's `key_budget` is exhausted (or a priced request would cross it).
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`, `SUBSCRIPTION_CHARGE_FAILED`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Valid credential, access denied — the message names the blocking layer.
+             *
+             *     `error.code`: `SCOPE_DENIED`, `MODEL_RETIRED`, `ACCOUNT_INACTIVE`, `CREDENTIAL_NOT_PERMITTED`, `MODEL_NOT_AVAILABLE`, `KEY_NOT_OWNED`, `KEY_LIMIT_REACHED`, `TIER_FEATURE_UNAVAILABLE`, `BANK_TRANSFER_NOT_AVAILABLE`, `ROUTING_MODEL_RESTRICTED`, `SUBSCRIPTION_NOT_ELIGIBLE`, `SMITH_NOT_ENTITLED`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A request with the same `Idempotency-Key` is still being accepted — retry after `Retry-After` seconds.
+             *
+             *     `error.code`: `IDEMPOTENCY_IN_PROGRESS`
+             */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The prompt or its inputs were refused, upstream rejected them as unprocessable, or the request body failed our own validation (`detail` then lists the fields). `error.detail.upstream_code` carries the provider's own verdict where it sent one.
+             *
+             *     `error.code`: `CONTENT_POLICY_DECLINED`, `UPSTREAM_INVALID_REQUEST`, `VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REUSED`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Rate limit — `Retry-After` header set.
+             *
+             *     `error.code`: `RATE_LIMITED`, `WORKFLOW_RUN_LIMIT_REACHED`, `INSTANCE_LIMIT`, `FILE_QUOTA_EXCEEDED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
+             *
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
+             */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Model temporarily at capacity. `Retry-After` is set.
+             *
+             *     `error.code`: `CAPACITY_EXHAUSTED`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The request did not complete within the route's inline budget. Use `async: true` for long generations.
+             *
+             *     `error.code`: `UPSTREAM_TIMEOUT`
+             */
+            504: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    video_kling_4_5_d2v: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                /** @description Makes an async submit safe to retry: the same key with the same body inside 24 h answers the original `202` (header `Idempotency-Replayed: true`) and creates, enqueues and bills nothing. Keys are per customer. Honoured when the request runs async; a sync or streaming call is processed as usual. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KlingV45D2VRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KlingV45D2VResponse"];
+                };
+            };
+            /** @description Task accepted (async mode). */
+            202: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["Idempotency-Replayed"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncTaskAccepted"];
+                };
+            };
+            /**
+             * @description Upstream rejected the request parameters. `detail` carries the provider's own message.
+             *
+             *     `error.code`: `UPSTREAM_INVALID_REQUEST`
+             */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Credential missing, invalid or revoked.
+             *
+             *     `error.code`: `INVALID_API_KEY`, `KEY_REVOKED`, `MISSING_CREDENTIALS`, `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Out of credits, or a sub-key's `key_budget` is exhausted (or a priced request would cross it).
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`, `SUBSCRIPTION_CHARGE_FAILED`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Valid credential, access denied — the message names the blocking layer.
+             *
+             *     `error.code`: `SCOPE_DENIED`, `MODEL_RETIRED`, `ACCOUNT_INACTIVE`, `CREDENTIAL_NOT_PERMITTED`, `MODEL_NOT_AVAILABLE`, `KEY_NOT_OWNED`, `KEY_LIMIT_REACHED`, `TIER_FEATURE_UNAVAILABLE`, `BANK_TRANSFER_NOT_AVAILABLE`, `ROUTING_MODEL_RESTRICTED`, `SUBSCRIPTION_NOT_ELIGIBLE`, `SMITH_NOT_ENTITLED`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A request with the same `Idempotency-Key` is still being accepted — retry after `Retry-After` seconds.
+             *
+             *     `error.code`: `IDEMPOTENCY_IN_PROGRESS`
+             */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The prompt or its inputs were refused, upstream rejected them as unprocessable, or the request body failed our own validation (`detail` then lists the fields). `error.detail.upstream_code` carries the provider's own verdict where it sent one.
+             *
+             *     `error.code`: `CONTENT_POLICY_DECLINED`, `UPSTREAM_INVALID_REQUEST`, `VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REUSED`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Rate limit — `Retry-After` header set.
+             *
+             *     `error.code`: `RATE_LIMITED`, `WORKFLOW_RUN_LIMIT_REACHED`, `INSTANCE_LIMIT`, `FILE_QUOTA_EXCEEDED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
+             *
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
+             */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Model temporarily at capacity. `Retry-After` is set.
+             *
+             *     `error.code`: `CAPACITY_EXHAUSTED`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The request did not complete within the route's inline budget. Use `async: true` for long generations.
+             *
+             *     `error.code`: `UPSTREAM_TIMEOUT`
+             */
+            504: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    video_kling_4_5_i2v: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                /** @description Makes an async submit safe to retry: the same key with the same body inside 24 h answers the original `202` (header `Idempotency-Replayed: true`) and creates, enqueues and bills nothing. Keys are per customer. Honoured when the request runs async; a sync or streaming call is processed as usual. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KlingV45I2VRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KlingV45Response"];
+                };
+            };
+            /** @description Task accepted (async mode). */
+            202: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["Idempotency-Replayed"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncTaskAccepted"];
+                };
+            };
+            /**
+             * @description Upstream rejected the request parameters. `detail` carries the provider's own message.
+             *
+             *     `error.code`: `UPSTREAM_INVALID_REQUEST`
+             */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Credential missing, invalid or revoked.
+             *
+             *     `error.code`: `INVALID_API_KEY`, `KEY_REVOKED`, `MISSING_CREDENTIALS`, `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Out of credits, or a sub-key's `key_budget` is exhausted (or a priced request would cross it).
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`, `SUBSCRIPTION_CHARGE_FAILED`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Valid credential, access denied — the message names the blocking layer.
+             *
+             *     `error.code`: `SCOPE_DENIED`, `MODEL_RETIRED`, `ACCOUNT_INACTIVE`, `CREDENTIAL_NOT_PERMITTED`, `MODEL_NOT_AVAILABLE`, `KEY_NOT_OWNED`, `KEY_LIMIT_REACHED`, `TIER_FEATURE_UNAVAILABLE`, `BANK_TRANSFER_NOT_AVAILABLE`, `ROUTING_MODEL_RESTRICTED`, `SUBSCRIPTION_NOT_ELIGIBLE`, `SMITH_NOT_ENTITLED`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A request with the same `Idempotency-Key` is still being accepted — retry after `Retry-After` seconds.
+             *
+             *     `error.code`: `IDEMPOTENCY_IN_PROGRESS`
+             */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The prompt or its inputs were refused, upstream rejected them as unprocessable, or the request body failed our own validation (`detail` then lists the fields). `error.detail.upstream_code` carries the provider's own verdict where it sent one.
+             *
+             *     `error.code`: `CONTENT_POLICY_DECLINED`, `UPSTREAM_INVALID_REQUEST`, `VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REUSED`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Rate limit — `Retry-After` header set.
+             *
+             *     `error.code`: `RATE_LIMITED`, `WORKFLOW_RUN_LIMIT_REACHED`, `INSTANCE_LIMIT`, `FILE_QUOTA_EXCEEDED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
+             *
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
+             */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Model temporarily at capacity. `Retry-After` is set.
+             *
+             *     `error.code`: `CAPACITY_EXHAUSTED`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The request did not complete within the route's inline budget. Use `async: true` for long generations.
+             *
+             *     `error.code`: `UPSTREAM_TIMEOUT`
+             */
+            504: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    video_kling_4_5_t2v: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                /** @description Makes an async submit safe to retry: the same key with the same body inside 24 h answers the original `202` (header `Idempotency-Replayed: true`) and creates, enqueues and bills nothing. Keys are per customer. Honoured when the request runs async; a sync or streaming call is processed as usual. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KlingV45T2VRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KlingV45Response"];
                 };
             };
             /** @description Task accepted (async mode). */

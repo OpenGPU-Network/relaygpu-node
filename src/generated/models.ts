@@ -101,6 +101,9 @@ export interface ModelOperations {
     "KlingTeam/v4-V2V": "video_kling_4_v2v_generate";
     "KlingTeam/v4-flash": "video_kling_4_flash_generate";
     "KlingTeam/v4-flash-V2V": "video_kling_4_flash_v2v_generate";
+    "KlingTeam/v4.5-preview-D2V": "video_kling_4_5_d2v";
+    "KlingTeam/v4.5-preview-I2V": "video_kling_4_5_i2v";
+    "KlingTeam/v4.5-preview-T2V": "video_kling_4_5_t2v";
     "MiniMax/MiniMax-H3": "video_minimax_h3_generate";
     "MiniMax/MiniMax-H3-V2V": "video_minimax_h3_v2v_generate";
     "Vidu/lip-sync": "video_vidu_lip_sync_generate";
