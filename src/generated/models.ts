@@ -22,6 +22,9 @@ export interface ModelOperations {
     "ClarityAI/flux": "image_clarity_upscale";
     "Wan-AI/Wan2.7-Image-Pro": "image_wan_2_7_image_pro_generate";
     "black-forest-labs/FLUX-2-pro": "image_flux_generate";
+    "black-forest-labs/flux-3-1-image": "image_flux_3_1_image_generate";
+    "black-forest-labs/flux-3-image": "image_flux_3_image_generate";
+    "black-forest-labs/flux-3-image-klein": "image_flux_3_image_klein_generate";
     "google/gemini-2.5-flash-image": "image_gemini_3_generate";
     "google/gemini-3-pro-image": "image_gemini_3_generate";
     "google/gemini-3.1-flash-image-preview": "image_gemini_3_generate";
@@ -53,7 +56,6 @@ export interface ModelOperations {
     "google/gemma-4-31B-turbo": "openai_chat_completions";
     "moonshotai/kimi-k3": "openai_chat_completions";
     "moonshotai/kimi-k3.1-pro": "openai_chat_completions";
-    "nvidia/nemotron-3-nano-30b-a3b": "openai_chat_completions";
     "openai/gpt-4o-mini": "openai_chat_completions";
     "openai/gpt-5.4": "openai_chat_completions";
     "openai/gpt-5.4-mini": "openai_chat_completions";

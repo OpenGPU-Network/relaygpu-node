@@ -1718,6 +1718,182 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v2/image/flux-3-1-image/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate or edit images using FLUX 3.1 Image
+         * @description Generate or edit images using Black Forest Labs' FLUX 3.1 Image:
+         *     text-to-image, and editing from up to 10 source images, with masks and up to
+         *     32 bounding boxes for exact layouts and typography.
+         *
+         *     ## Parameters
+         *     | Parameter | Type | Default | Description |
+         *     |-----------|------|---------|-------------|
+         *     | prompt | string | required | What to generate or change; name sources as image 1, image 2... and boxes as `<id>` |
+         *     | input_references | object[] | - | 1-10 source images to edit or draw from |
+         *     | resolution | string | `1K` | `1K`, `1.5K`, `2K`, `2.5K`, `3.5K` or `4K` |
+         *     | quality | string | `high` | `high`, or `low` (faster and cheaper) |
+         *     | aspect_ratio | string | `auto` | One of 15 ratios, or `auto` |
+         *     | output_format | string | `jpeg` | `jpeg` or `png` |
+         *     | mask | string | - | Black-and-white image: white may change, black is kept (needs `input_references`) |
+         *     | bounding_boxes | object[] | - | 1-32 boxes that place, move or remove objects |
+         *     | grounding | string | `off` | Web lookups for real-world subjects: `off`, `auto` or `force` |
+         *     | version | string | `latest` | Model release; `latest` is the only value |
+         *     | safety_tolerance | integer | `2` | Moderation tolerance, 0 (strictest) to 4 |
+         *
+         *     ## Bounding boxes
+         *     A box is `[y_min, x_min, y_max, x_max]`, each from 0 to 1. For a new image
+         *     give each object a `bbox`. For an edit, `from` names the source image
+         *     (`ref_image_0` is the first) or `target` for a new object, `src_bbox` is
+         *     where the object is and `tgt_bbox` where it goes; `tgt_bbox: null` removes
+         *     it.
+         *
+         *     ## Billing
+         *     One image per request, priced by the resolution and quality it was generated
+         *     at (the response's `resolution` and `quality`). Source images are not
+         *     billed. Rates are published at `/v2/pricing`.
+         *
+         *     ## Response
+         *     ```json
+         *     {
+         *       "urls": ["https://cdn.relaygpu.com/content/..."],
+         *       "model": "black-forest-labs/flux-3-1-image",
+         *       "resolution": "2K",
+         *       "quality": "high"
+         *     }
+         *     ```
+         *
+         *     The result is a link hosted by Relay. It lives for an hour by default; pass
+         *     `store_output` (`relay1d` / `relay7d` / `relay30d`) for a durable copy.
+         *
+         *     ## Async Mode
+         *     Set `async: true` to get a task_id immediately and poll for results. Use it
+         *     at 4K, which can take over a minute.
+         */
+        post: operations["image_flux_3_1_image_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/image/flux-3-image-klein/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate or edit images using FLUX 3 Image Klein
+         * @description Generate or edit images using Black Forest Labs' FLUX 3 Image Klein, the
+         *     small and fast FLUX 3 model: change a photo with one instruction, combine up
+         *     to 10 source images, or generate from text.
+         *
+         *     ## Parameters
+         *     | Parameter | Type | Default | Description |
+         *     |-----------|------|---------|-------------|
+         *     | prompt | string | required | What to generate or change; name sources as image 1, image 2... |
+         *     | input_references | object[] | - | 1-10 source images to edit or draw from |
+         *     | resolution | string | `1K` | `768`, `1K`, `1.5K`, `2K` or `4K` |
+         *     | aspect_ratio | string | `auto` | One of 15 ratios, or `auto` |
+         *     | output_format | string | `jpeg` | `jpeg` or `png` |
+         *     | seed | integer | random | Seed for reproducibility |
+         *     | steps | integer | `16` | Denoising steps, 1-16; fewer is faster |
+         *     | safety_tolerance | integer | `2` | Moderation tolerance, 0 (strictest) to 4 |
+         *
+         *     ## Billing
+         *     One image per request, priced by the resolution it was generated at (the
+         *     response's `resolution`). Source images are not billed. Rates are published
+         *     at `/v2/pricing`.
+         *
+         *     ## Response
+         *     ```json
+         *     {
+         *       "urls": ["https://cdn.relaygpu.com/content/..."],
+         *       "model": "black-forest-labs/flux-3-image-klein",
+         *       "resolution": "1K"
+         *     }
+         *     ```
+         *
+         *     The result is a link hosted by Relay. It lives for an hour by default; pass
+         *     `store_output` (`relay1d` / `relay7d` / `relay30d`) for a durable copy.
+         *
+         *     ## Async Mode
+         *     Set `async: true` to get a task_id immediately and poll for results. Use it
+         *     at 4K, which can take over a minute.
+         */
+        post: operations["image_flux_3_image_klein_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/image/flux-3-image/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate or edit images using FLUX 3 Image
+         * @description Generate or edit images using Black Forest Labs' FLUX 3 Image, the flagship
+         *     FLUX 3 model: photoreal images with accurate lettering, and editing from up
+         *     to 10 source images.
+         *
+         *     ## Parameters
+         *     | Parameter | Type | Default | Description |
+         *     |-----------|------|---------|-------------|
+         *     | prompt | string | required | What to generate or change; name sources as image 1, image 2... |
+         *     | input_references | object[] | - | 1-10 source images to edit or draw from |
+         *     | resolution | string | `1K` | `768`, `1K`, `1.5K`, `2K` or `4K` |
+         *     | aspect_ratio | string | `auto` | One of 15 ratios, or `auto` |
+         *     | grounding | boolean | `true` | Web and image search for real-world subjects |
+         *     | version | string | `latest` | Model release; `latest` is the only value |
+         *     | safety_tolerance | integer | `2` | Moderation tolerance, 0 (strictest) to 4 |
+         *
+         *     ## Billing
+         *     One image per request, priced by the resolution it was generated at (the
+         *     response's `resolution`). Source images are not billed. Rates are published
+         *     at `/v2/pricing`.
+         *
+         *     ## Response
+         *     ```json
+         *     {
+         *       "urls": ["https://cdn.relaygpu.com/content/..."],
+         *       "model": "black-forest-labs/flux-3-image",
+         *       "resolution": "2K"
+         *     }
+         *     ```
+         *
+         *     The result is a link hosted by Relay. It lives for an hour by default; pass
+         *     `store_output` (`relay1d` / `relay7d` / `relay30d`) for a durable copy. A 4K
+         *     image can be close to 30 MB.
+         *
+         *     ## Async Mode
+         *     Set `async: true` to get a task_id immediately and poll for results. Use it
+         *     at 4K, which can take over a minute.
+         */
+        post: operations["image_flux_3_image_generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/image/flux/generate": {
         parameters: {
             query?: never;
@@ -9210,6 +9386,397 @@ export type components = {
              * @description Image width in pixels
              */
             width?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * Flux3ImageKleinRequest
+         * @description Request schema for FLUX 3 Image Klein: `prompt` alone generates, `prompt`
+         *     with `input_references` edits.
+         */
+        Flux3ImageKleinRequest: {
+            /**
+             * Aspect Ratio
+             * @description Aspect ratio. auto: a new image follows the prompt, an edit follows its first image.
+             * @default auto
+             * @enum {string}
+             */
+            aspect_ratio?: "21:9" | "2:1" | "16:9" | "3:2" | "7:5" | "4:3" | "5:4" | "1:1" | "4:5" | "3:4" | "5:7" | "2:3" | "9:16" | "1:2" | "9:21" | "auto";
+            /**
+             * Async
+             * @description Return task_id immediately, poll /v2/tasks/{task_id} for result. Recommended at 4K, which can take over a minute.
+             * @default false
+             */
+            async?: boolean | null;
+            /**
+             * Input References
+             * @description Source images to edit or draw from (1-10), each {"type": "image_url", "image_url": {"url": ...}} with an http(s) URL or base64 data URL, at least 256 px on its shorter side and at most 16.7 megapixels. Not billed.
+             */
+            input_references?: components["schemas"]["InputImageReference"][] | null;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (this model is direct-only)
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Model
+             * @description Optional: this route serves one model. If sent, it must be that model's name.
+             * @default black-forest-labs/flux-3-image-klein
+             */
+            model?: string | null;
+            /**
+             * Output Format
+             * @description Image file format.
+             * @default jpeg
+             * @enum {string}
+             */
+            output_format?: "jpeg" | "png";
+            /**
+             * Prompt
+             * @description What to generate, or what to change in the source images; refer to several sources as image 1, image 2... in their order. To place objects, name each one in the prompt (`<like_1>`) and append a JSON array of boxes ([top, left, bottom, right], integers 0-1000).
+             */
+            prompt: string;
+            /**
+             * Resolution
+             * @description Output size tier: 768 (the area of 768x768 pixels), 1K (about 1 megapixel), 1.5K (2), 2K (4) or 4K (16). Priced per image by this tier.
+             * @default 1K
+             * @enum {string}
+             */
+            resolution?: "768" | "1K" | "1.5K" | "2K" | "4K";
+            /**
+             * Safety Tolerance
+             * @description Moderation tolerance, 0 (strictest) to 4.
+             * @default 2
+             */
+            safety_tolerance?: number;
+            /**
+             * Seed
+             * @description Seed for reproducibility; random if omitted.
+             */
+            seed?: number | null;
+            /**
+             * Steps
+             * @description Denoising steps; fewer is faster.
+             * @default 16
+             */
+            steps?: number;
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
+         * Flux3ImageRequest
+         * @description Request schema for FLUX 3 Image: `prompt` alone generates, `prompt` with
+         *     `input_references` edits.
+         */
+        Flux3ImageRequest: {
+            /**
+             * Aspect Ratio
+             * @description Aspect ratio. auto: a new image follows the prompt, an edit follows its first image.
+             * @default auto
+             * @enum {string}
+             */
+            aspect_ratio?: "21:9" | "2:1" | "16:9" | "3:2" | "7:5" | "4:3" | "5:4" | "1:1" | "4:5" | "3:4" | "5:7" | "2:3" | "9:16" | "1:2" | "9:21" | "auto";
+            /**
+             * Async
+             * @description Return task_id immediately, poll /v2/tasks/{task_id} for result. Recommended at 4K, which can take over a minute.
+             * @default false
+             */
+            async?: boolean | null;
+            /**
+             * Grounding
+             * @description Web and image search for real-world subjects named in the prompt; false turns it off.
+             * @default true
+             */
+            grounding?: boolean;
+            /**
+             * Input References
+             * @description Source images to edit or draw from (1-10), each {"type": "image_url", "image_url": {"url": ...}} with an http(s) URL or base64 data URL, at least 256 px on its shorter side and at most 16.7 megapixels. Not billed.
+             */
+            input_references?: components["schemas"]["InputImageReference"][] | null;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (this model is direct-only)
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Model
+             * @description Optional: this route serves one model. If sent, it must be that model's name.
+             * @default black-forest-labs/flux-3-image
+             */
+            model?: string | null;
+            /**
+             * Prompt
+             * @description What to generate, or what to change in the source images; refer to several sources as image 1, image 2... in their order. To place objects, name each one in the prompt (`<like_1>`) and append a JSON array of boxes ([top, left, bottom, right], integers 0-1000).
+             */
+            prompt: string;
+            /**
+             * Resolution
+             * @description Output size tier: 768 (the area of 768x768 pixels), 1K (about 1 megapixel), 1.5K (2), 2K (4) or 4K (16). Priced per image by this tier.
+             * @default 1K
+             * @enum {string}
+             */
+            resolution?: "768" | "1K" | "1.5K" | "2K" | "4K";
+            /**
+             * Safety Tolerance
+             * @description Moderation tolerance, 0 (strictest) to 4.
+             * @default 2
+             */
+            safety_tolerance?: number;
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Version
+             * @description Model release; latest is the only value.
+             * @default latest
+             * @constant
+             */
+            version?: "latest";
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
+         * Flux3ImageResponse
+         * @description Response schema for FLUX 3 Image and FLUX 3 Image Klein. The image comes
+         *     back as a link (`urls`, always one), so `store_output` applies.
+         *     `resolution` is the tier the image was generated at: the billed tier.
+         */
+        Flux3ImageResponse: {
+            /**
+             * Expires At
+             * @description When the hosted link(s) in this response stop resolving (ISO 8601 UTC); 1 hour after the task finished unless `store_output` extended it
+             */
+            expires_at?: string | null;
+            /**
+             * Mode
+             * @description Execution mode used
+             */
+            mode?: string | null;
+            /**
+             * Model
+             * @description Model used
+             */
+            model: string;
+            /**
+             * Resolution
+             * @description Resolution tier the image was generated at (the billed tier)
+             */
+            resolution?: string | null;
+            /**
+             * Task Id
+             * @description Task identifier (direct:{uuid})
+             */
+            task_id?: string | null;
+            /**
+             * Urls
+             * @description Link to the generated image (one)
+             */
+            urls: string[];
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * Flux31BoundingBox
+         * @description One object's place. New images use `bbox`; edits use `from` with
+         *     `src_bbox` and `tgt_bbox`. A box is [y_min, x_min, y_max, x_max], each from
+         *     0 to 1.
+         */
+        Flux31BoundingBox: {
+            /**
+             * Bbox
+             * @description New images: the object's box in the output.
+             */
+            bbox?: number[] | null;
+            /**
+             * Desc
+             * @description What the object is.
+             */
+            desc?: string | null;
+            /**
+             * From
+             * @description Edits: ref_image_N = an object of source image N (0 = the first); target = a new object.
+             */
+            from?: string | null;
+            /**
+             * Id
+             * @description Unique name of the object (letters, digits, _; starts with a letter). Refer to it in the prompt as `<id>`.
+             */
+            id?: string | null;
+            /**
+             * Src Bbox
+             * @description Edits: the object's box in its source image (not with from: target).
+             */
+            src_bbox?: number[] | null;
+            /**
+             * Tgt Bbox
+             * @description Edits: the object's box in the output. An explicit null removes the object.
+             */
+            tgt_bbox?: number[] | null;
+        };
+        /**
+         * Flux31ImageRequest
+         * @description Request schema for FLUX 3.1 Image: `prompt` alone generates, `prompt` with
+         *     `input_references` edits, `mask` limits an edit to an area and
+         *     `bounding_boxes` places objects.
+         */
+        Flux31ImageRequest: {
+            /**
+             * Aspect Ratio
+             * @description Aspect ratio. auto: a new image follows the prompt, an edit follows its first image.
+             * @default auto
+             * @enum {string}
+             */
+            aspect_ratio?: "21:9" | "2:1" | "16:9" | "3:2" | "7:5" | "4:3" | "5:4" | "1:1" | "4:5" | "3:4" | "5:7" | "2:3" | "9:16" | "1:2" | "9:21" | "auto";
+            /**
+             * Async
+             * @description Return task_id immediately, poll /v2/tasks/{task_id} for result. Recommended at 4K, which can take over a minute.
+             * @default false
+             */
+            async?: boolean | null;
+            /**
+             * Bounding Boxes
+             * @description Where objects go, 1-32 boxes, each [y_min, x_min, y_max, x_max] from 0 to 1. New images use bbox; edits use from with src_bbox and tgt_bbox. Refer to a box in the prompt as `<id>`.
+             */
+            bounding_boxes?: components["schemas"]["Flux31BoundingBox"][] | null;
+            /**
+             * Grounding
+             * @description Web lookups for real-world subjects: off, auto (the model decides) or force.
+             * @default off
+             * @enum {string}
+             */
+            grounding?: "off" | "auto" | "force";
+            /**
+             * Input References
+             * @description Source images to edit or draw from (1-10), each {"type": "image_url", "image_url": {"url": ...}} with an http(s) URL or base64 data URL, at least 256 px on its shorter side and at most 16.7 megapixels. Not billed.
+             */
+            input_references?: components["schemas"]["InputImageReference"][] | null;
+            /**
+             * Mask
+             * @description Local edit of the first source image: a black-and-white image with the same aspect ratio, http(s) URL or base64 data URL. White may change, black is kept. Needs input_references (at most 9 with a mask).
+             */
+            mask?: string | null;
+            /**
+             * Mode
+             * @description Routing mode: 'auto' or 'direct' (this model is direct-only)
+             * @default auto
+             */
+            mode?: ("auto" | "direct") | null;
+            /**
+             * Model
+             * @description Optional: this route serves one model. If sent, it must be that model's name.
+             * @default black-forest-labs/flux-3-1-image
+             */
+            model?: string | null;
+            /**
+             * Output Format
+             * @description Image file format.
+             * @default jpeg
+             * @enum {string}
+             */
+            output_format?: "jpeg" | "png";
+            /**
+             * Prompt
+             * @description What to generate, or what to change in the source images; refer to several sources as image 1, image 2... in their order, and to a bounding box as `<its id>`.
+             */
+            prompt: string;
+            /**
+             * Quality
+             * @description high: best lettering, fine detail and consistency; low: the faster, cheaper mode.
+             * @default high
+             * @enum {string}
+             */
+            quality?: "low" | "high";
+            /**
+             * Resolution
+             * @description Output size tier: 1K (1 megapixel), 1.5K (2), 2K (4), 2.5K (8), 3.5K (12) or 4K (16). Priced per image by resolution and quality.
+             * @default 1K
+             * @enum {string}
+             */
+            resolution?: "1K" | "1.5K" | "2K" | "2.5K" | "3.5K" | "4K";
+            /**
+             * Safety Tolerance
+             * @description Moderation tolerance, 0 (strictest) to 4.
+             * @default 2
+             */
+            safety_tolerance?: number;
+            /**
+             * Store Output
+             * @description Where this request's output media is hosted, and for how long. `provider` (default) returns a Relay CDN link that live-proxies the provider for 1 hour — the same hour the task record itself lives. `relay1d` / `relay7d` / `relay30d` copy the output into Relay's own storage and keep BOTH the link and the task record for 1, 7 or 30 days, for a per-file fee that depends on the stored size (see `media_storage` in GET /v2/pricing). On routes that return images inline (base64) the images are also hosted, as `urls`, for the same lifetime. `relay*` is not available to the guest tier, nor on a model whose `store_output_supported` is false in GET /v2/models.
+             * @default provider
+             */
+            store_output?: ("provider" | "relay1d" | "relay7d" | "relay30d") | null;
+            /**
+             * Version
+             * @description Model release; latest is the only value.
+             * @default latest
+             * @constant
+             */
+            version?: "latest";
+            /**
+             * Webhook Url
+             * @description HTTPS URL to receive a signed completion webhook when the async task reaches a terminal state (requires an API key, "async": true and direct mode; otherwise 422). See the Webhooks section for the delivery payload and events, and GET /v2/customer/webhook-secret for the signing secret + verification.
+             */
+            webhook_url?: string | null;
+        };
+        /**
+         * Flux31ImageResponse
+         * @description Response schema for FLUX 3.1 Image. The image comes back as a link
+         *     (`urls`, always one), so `store_output` applies. `resolution` and `quality`
+         *     are the tier the image was generated at: the billed tier.
+         */
+        Flux31ImageResponse: {
+            /**
+             * Expires At
+             * @description When the hosted link(s) in this response stop resolving (ISO 8601 UTC); 1 hour after the task finished unless `store_output` extended it
+             */
+            expires_at?: string | null;
+            /**
+             * Mode
+             * @description Execution mode used
+             */
+            mode?: string | null;
+            /**
+             * Model
+             * @description Model used
+             */
+            model: string;
+            /**
+             * Quality
+             * @description Quality the image was generated at, low or high (billed with the resolution)
+             */
+            quality?: string | null;
+            /**
+             * Resolution
+             * @description Resolution tier the image was generated at (the billed tier)
+             */
+            resolution?: string | null;
+            /**
+             * Task Id
+             * @description Task identifier (direct:{uuid})
+             */
+            task_id?: string | null;
+            /**
+             * Urls
+             * @description Link to the generated image (one)
+             */
+            urls: string[];
         } & {
             [key: string]: unknown;
         };
@@ -23211,6 +23778,558 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Flux1Response"];
+                };
+            };
+            /** @description Task accepted (async mode). Poll the poll_url for status. */
+            202: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["Idempotency-Replayed"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncTaskAccepted"];
+                };
+            };
+            /**
+             * @description Upstream rejected the request parameters. `detail` carries the provider's own message.
+             *
+             *     `error.code`: `UPSTREAM_INVALID_REQUEST`
+             */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Credential missing, invalid or revoked.
+             *
+             *     `error.code`: `INVALID_API_KEY`, `KEY_REVOKED`, `MISSING_CREDENTIALS`, `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Out of credits, or a sub-key's `key_budget` is exhausted (or a priced request would cross it).
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`, `SUBSCRIPTION_CHARGE_FAILED`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Valid credential, access denied — the message names the blocking layer.
+             *
+             *     `error.code`: `SCOPE_DENIED`, `MODEL_RETIRED`, `ACCOUNT_INACTIVE`, `CREDENTIAL_NOT_PERMITTED`, `MODEL_NOT_AVAILABLE`, `KEY_NOT_OWNED`, `KEY_LIMIT_REACHED`, `TIER_FEATURE_UNAVAILABLE`, `BANK_TRANSFER_NOT_AVAILABLE`, `ROUTING_MODEL_RESTRICTED`, `SUBSCRIPTION_NOT_ELIGIBLE`, `SMITH_NOT_ENTITLED`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A request with the same `Idempotency-Key` is still being accepted — retry after `Retry-After` seconds.
+             *
+             *     `error.code`: `IDEMPOTENCY_IN_PROGRESS`
+             */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The prompt or its inputs were refused, upstream rejected them as unprocessable, or the request body failed our own validation (`detail` then lists the fields). `error.detail.upstream_code` carries the provider's own verdict where it sent one.
+             *
+             *     `error.code`: `CONTENT_POLICY_DECLINED`, `UPSTREAM_INVALID_REQUEST`, `VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REUSED`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Rate limit — `Retry-After` header set.
+             *
+             *     `error.code`: `RATE_LIMITED`, `WORKFLOW_RUN_LIMIT_REACHED`, `INSTANCE_LIMIT`, `FILE_QUOTA_EXCEEDED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
+             *
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
+             */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Model temporarily at capacity. `Retry-After` is set.
+             *
+             *     `error.code`: `CAPACITY_EXHAUSTED`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The request did not complete within the route's inline budget. Use `async: true` for long generations.
+             *
+             *     `error.code`: `UPSTREAM_TIMEOUT`
+             */
+            504: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    image_flux_3_1_image_generate: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                /** @description Makes an async submit safe to retry: the same key with the same body inside 24 h answers the original `202` (header `Idempotency-Replayed: true`) and creates, enqueues and bills nothing. Keys are per customer. Honoured when the request runs async; a sync or streaming call is processed as usual. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Flux31ImageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Flux31ImageResponse"];
+                };
+            };
+            /** @description Task accepted (async mode). Poll the poll_url for status. */
+            202: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["Idempotency-Replayed"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncTaskAccepted"];
+                };
+            };
+            /**
+             * @description Upstream rejected the request parameters. `detail` carries the provider's own message.
+             *
+             *     `error.code`: `UPSTREAM_INVALID_REQUEST`
+             */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Credential missing, invalid or revoked.
+             *
+             *     `error.code`: `INVALID_API_KEY`, `KEY_REVOKED`, `MISSING_CREDENTIALS`, `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Out of credits, or a sub-key's `key_budget` is exhausted (or a priced request would cross it).
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`, `SUBSCRIPTION_CHARGE_FAILED`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Valid credential, access denied — the message names the blocking layer.
+             *
+             *     `error.code`: `SCOPE_DENIED`, `MODEL_RETIRED`, `ACCOUNT_INACTIVE`, `CREDENTIAL_NOT_PERMITTED`, `MODEL_NOT_AVAILABLE`, `KEY_NOT_OWNED`, `KEY_LIMIT_REACHED`, `TIER_FEATURE_UNAVAILABLE`, `BANK_TRANSFER_NOT_AVAILABLE`, `ROUTING_MODEL_RESTRICTED`, `SUBSCRIPTION_NOT_ELIGIBLE`, `SMITH_NOT_ENTITLED`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A request with the same `Idempotency-Key` is still being accepted — retry after `Retry-After` seconds.
+             *
+             *     `error.code`: `IDEMPOTENCY_IN_PROGRESS`
+             */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The prompt or its inputs were refused, upstream rejected them as unprocessable, or the request body failed our own validation (`detail` then lists the fields). `error.detail.upstream_code` carries the provider's own verdict where it sent one.
+             *
+             *     `error.code`: `CONTENT_POLICY_DECLINED`, `UPSTREAM_INVALID_REQUEST`, `VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REUSED`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Rate limit — `Retry-After` header set.
+             *
+             *     `error.code`: `RATE_LIMITED`, `WORKFLOW_RUN_LIMIT_REACHED`, `INSTANCE_LIMIT`, `FILE_QUOTA_EXCEEDED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
+             *
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
+             */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Model temporarily at capacity. `Retry-After` is set.
+             *
+             *     `error.code`: `CAPACITY_EXHAUSTED`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The request did not complete within the route's inline budget. Use `async: true` for long generations.
+             *
+             *     `error.code`: `UPSTREAM_TIMEOUT`
+             */
+            504: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    image_flux_3_image_klein_generate: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                /** @description Makes an async submit safe to retry: the same key with the same body inside 24 h answers the original `202` (header `Idempotency-Replayed: true`) and creates, enqueues and bills nothing. Keys are per customer. Honoured when the request runs async; a sync or streaming call is processed as usual. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Flux3ImageKleinRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Flux3ImageResponse"];
+                };
+            };
+            /** @description Task accepted (async mode). Poll the poll_url for status. */
+            202: {
+                headers: {
+                    "Idempotency-Replayed": components["headers"]["Idempotency-Replayed"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsyncTaskAccepted"];
+                };
+            };
+            /**
+             * @description Upstream rejected the request parameters. `detail` carries the provider's own message.
+             *
+             *     `error.code`: `UPSTREAM_INVALID_REQUEST`
+             */
+            400: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Credential missing, invalid or revoked.
+             *
+             *     `error.code`: `INVALID_API_KEY`, `KEY_REVOKED`, `MISSING_CREDENTIALS`, `INVALID_TOKEN`
+             */
+            401: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Out of credits, or a sub-key's `key_budget` is exhausted (or a priced request would cross it).
+             *
+             *     `error.code`: `INSUFFICIENT_CREDITS`, `KEY_BUDGET_EXHAUSTED`, `SUBSCRIPTION_CHARGE_FAILED`
+             */
+            402: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Valid credential, access denied — the message names the blocking layer.
+             *
+             *     `error.code`: `SCOPE_DENIED`, `MODEL_RETIRED`, `ACCOUNT_INACTIVE`, `CREDENTIAL_NOT_PERMITTED`, `MODEL_NOT_AVAILABLE`, `KEY_NOT_OWNED`, `KEY_LIMIT_REACHED`, `TIER_FEATURE_UNAVAILABLE`, `BANK_TRANSFER_NOT_AVAILABLE`, `ROUTING_MODEL_RESTRICTED`, `SUBSCRIPTION_NOT_ELIGIBLE`, `SMITH_NOT_ENTITLED`
+             */
+            403: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A request with the same `Idempotency-Key` is still being accepted — retry after `Retry-After` seconds.
+             *
+             *     `error.code`: `IDEMPOTENCY_IN_PROGRESS`
+             */
+            409: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The prompt or its inputs were refused, upstream rejected them as unprocessable, or the request body failed our own validation (`detail` then lists the fields). `error.detail.upstream_code` carries the provider's own verdict where it sent one.
+             *
+             *     `error.code`: `CONTENT_POLICY_DECLINED`, `UPSTREAM_INVALID_REQUEST`, `VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REUSED`
+             */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Rate limit — `Retry-After` header set.
+             *
+             *     `error.code`: `RATE_LIMITED`, `WORKFLOW_RUN_LIMIT_REACHED`, `INSTANCE_LIMIT`, `FILE_QUOTA_EXCEEDED`
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description A provider accepted the request and failed while serving it (`UPSTREAM_ERROR`), no provider could take it (`PROVIDER_UNAVAILABLE`), or its response did not match the model's schema (`PROVIDER_SCHEMA_MISMATCH`); or the failure could not be attributed to the provider or the request (`INTERNAL_ERROR`). Branch on `error.code`.
+             *
+             *     `error.code`: `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`, `PROVIDER_SCHEMA_MISMATCH`, `INTERNAL_ERROR`
+             */
+            500: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description Model temporarily at capacity. `Retry-After` is set.
+             *
+             *     `error.code`: `CAPACITY_EXHAUSTED`
+             */
+            503: {
+                headers: {
+                    "Retry-After": components["headers"]["Retry-After"];
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+            /**
+             * @description The request did not complete within the route's inline budget. Use `async: true` for long generations.
+             *
+             *     `error.code`: `UPSTREAM_TIMEOUT`
+             */
+            504: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelayErrorResponse"];
+                };
+            };
+        };
+    };
+    image_flux_3_image_generate: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                /** @description Makes an async submit safe to retry: the same key with the same body inside 24 h answers the original `202` (header `Idempotency-Replayed: true`) and creates, enqueues and bills nothing. Keys are per customer. Honoured when the request runs async; a sync or streaming call is processed as usual. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Flux3ImageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Flux3ImageResponse"];
                 };
             };
             /** @description Task accepted (async mode). Poll the poll_url for status. */
