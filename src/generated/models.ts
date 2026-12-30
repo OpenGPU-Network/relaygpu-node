@@ -2,6 +2,23 @@
 
 /** Live model names per tag → the operation that serves them (from `x-relay-models`). */
 export interface ModelOperations {
+  "Anthropic": {
+    "anthropic/claude-fable-5": "anthropic_messages";
+    "anthropic/claude-fable-5-1": "anthropic_messages";
+    "anthropic/claude-fable-5-2": "anthropic_messages";
+    "anthropic/claude-haiku-4-5-20251001": "anthropic_messages";
+    "anthropic/claude-haiku-5-5": "anthropic_messages";
+    "anthropic/claude-opus-4-6": "anthropic_messages";
+    "anthropic/claude-opus-4-7": "anthropic_messages";
+    "anthropic/claude-opus-4-8": "anthropic_messages";
+    "anthropic/claude-opus-5": "anthropic_messages";
+    "anthropic/claude-opus-5-5": "anthropic_messages";
+    "anthropic/claude-opus-5-6": "anthropic_messages";
+    "anthropic/claude-sonnet-4-6": "anthropic_messages";
+    "anthropic/claude-sonnet-5": "anthropic_messages";
+    "anthropic/claude-sonnet-5-5": "anthropic_messages";
+    "anthropic/claude-sonnet-5-6": "anthropic_messages";
+  };
   "Audio": {
     "MiniMax/speech-2.8-hd": "audio_minimax_speech_2_8_hd_generate";
     "Qwen/qwen3-tts-flash": "audio_qwen3_tts_flash_generate";
@@ -56,6 +73,7 @@ export interface ModelOperations {
     "google/gemma-4-31B-turbo": "openai_chat_completions";
     "moonshotai/kimi-k3": "openai_chat_completions";
     "moonshotai/kimi-k3.1-pro": "openai_chat_completions";
+    "moonshotai/kimi-k3.2-flash": "openai_chat_completions";
     "openai/gpt-4o-mini": "openai_chat_completions";
     "openai/gpt-5.4": "openai_chat_completions";
     "openai/gpt-5.4-mini": "openai_chat_completions";
@@ -88,12 +106,20 @@ export interface ModelOperations {
     "ByteDance/doubao-seedance-2-5-260628-V2V": "video_doubao_seedance_2_5_v2v_generate";
     "ByteDance/doubao-seedance-2-5-flash-261115": "video_doubao_seedance_2_5_flash_generate";
     "ByteDance/doubao-seedance-2-5-flash-261115-V2V": "video_doubao_seedance_2_5_flash_v2v_generate";
+    "ByteDance/doubao-seedance-2-6-261215": "video_doubao_seedance_2_6_generate";
+    "ByteDance/doubao-seedance-2-6-261215-V2V": "video_doubao_seedance_2_6_v2v_generate";
+    "ByteDance/doubao-seedance-2-6-flash-261215": "video_doubao_seedance_2_6_flash_generate";
+    "ByteDance/doubao-seedance-2-6-flash-261215-V2V": "video_doubao_seedance_2_6_flash_v2v_generate";
     "HappyHorse/HappyHorse-1.0-I2V": "video_happyhorse_1_0_i2v";
     "HappyHorse/HappyHorse-1.0-R2V": "video_happyhorse_1_0_r2v";
     "HappyHorse/HappyHorse-1.0-T2V": "video_happyhorse_1_0_t2v";
     "HappyHorse/HappyHorse-1.0-Video-Edit": "video_happyhorse_1_0_video_edit";
     "HappyHorse/HappyHorse-1.1-I2V": "video_happyhorse_1_1_i2v";
     "HappyHorse/HappyHorse-1.1-T2V": "video_happyhorse_1_1_t2v";
+    "HappyWan/HappyWan": "video_happywan_generate";
+    "HappyWan/HappyWan-Prime": "video_happywan_prime_generate";
+    "HappyWan/HappyWan-Prime-V2V": "video_happywan_prime_v2v_generate";
+    "HappyWan/HappyWan-V2V": "video_happywan_v2v_generate";
     "KlingTeam/kling-video-o1": "video_kling_o1_generate";
     "KlingTeam/v3-I2V": "video_kling_3_i2v";
     "KlingTeam/v3-Motion-Control": "video_kling_3_motion_control";
