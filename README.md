@@ -4,7 +4,7 @@
 
 The TypeScript client for [Relay](https://relaygpu.com): image, video and audio generation, async tasks,
 file uploads, webhook verification, workflows, account and keys, with typed errors. Request and response
-types are generated from Relay's public OpenAPI spec. Chat is not wrapped: point the OpenAI
+types are generated from Relay's public OpenAPI spec. Chat is not wrapped: point the OpenAI or Anthropic
 SDK at Relay ([quickstart 6](#6-text-use-the-sdk-you-already-have)).
 
 ```bash
@@ -231,7 +231,7 @@ try {
 
 ### 6. Text: use the SDK you already have
 
-Chat and completions run on the official OpenAI SDK: point it at Relay. This SDK does not wrap chat. ([`examples/06-chat-base-url.ts`](examples/06-chat-base-url.ts))
+Chat and completions run on the official OpenAI and Anthropic SDKs: point them at Relay. This SDK does not wrap chat. ([`examples/06-chat-base-url.ts`](examples/06-chat-base-url.ts))
 
 ```ts
 import OpenAI from "openai";
@@ -269,6 +269,27 @@ console.log(outputText(response));
 
 `endpoint` takes a value from the model's `endpoints` (`relay.models.get(name)`); one the model does not list is
 refused by the server before anything runs.
+
+Claude models run on the Anthropic-compatible route, with the official Anthropic SDK
+(`npm install @anthropic-ai/sdk`). They require an API key:
+
+```ts
+import Anthropic from "@anthropic-ai/sdk";
+
+const base = process.env.RELAY_BASE_URL ?? "https://relaygpu.com";
+const anthropic = new Anthropic({ apiKey: process.env.RELAY_API_KEY, baseURL: `${base}/v2/anthropic` });
+
+const message = await anthropic.messages.create({
+  model: "anthropic/claude-sonnet-5-6",
+  max_tokens: 1024,
+  messages: [{ role: "user", content: "Say hello in five words." }],
+});
+for (const block of message.content) {
+  if (block.type === "text") console.log(block.text);
+}
+```
+
+`GET /v2/models` lists the Claude models under the `anthropic` source, and `GET /v2/pricing` their prices.
 
 ## Any model: `run()` and model resolution
 
@@ -510,11 +531,12 @@ retry policy.
 
 ## Text
 
-Chat and Responses are a base-URL swap on the official SDK, in any language (Responses is stateless: `store: false` is set by Relay; `previous_response_id` and `conversation` are refused):
+Chat, Responses and Anthropic Messages are a base-URL swap on the official SDKs, in any language (Responses is stateless: `store: false` is set by Relay; `previous_response_id` and `conversation` are refused):
 
 | SDK | Base URL |
 |---|---|
 | OpenAI | `https://relaygpu.com/v2/openai/v1` |
+| Anthropic | `https://relaygpu.com/v2/anthropic` |
 
 ## License
 
